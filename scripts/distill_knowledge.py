@@ -1190,6 +1190,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_dist.add_argument("--json-out", type=Path, default=None, help="Output JSON path")
     p_dist.add_argument("--md-out", type=Path, default=None, help="Output Markdown guide path")
+    p_dist.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify --json-out / --md-out match freshly distilled output byte-for-byte without writing",
+    )
 
     p_mine = sub.add_parser("mine-upstream", help="Mine frequently re-proved pure-Mathlib lemmas across upstream Conjectures/")
     p_mine.add_argument("--root", type=Path, default=REPO_ROOT, help="Toolkit repository root")
@@ -1222,9 +1227,29 @@ def main(argv: list[str] | None = None) -> int:
             include_commit=args.include_commit,
         )
         md = render_distillation_markdown(data)
+        json_text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+        if args.check:
+            targets: list[tuple[Path, str]] = []
+            if args.json_out:
+                targets.append((args.json_out, json_text))
+            if args.md_out:
+                targets.append((args.md_out, md))
+            if not targets:
+                targets.append((args.root / "docs" / "knowledge_distillation_index.json", json_text))
+            stale: list[str] = []
+            for path, expected in targets:
+                if not path.is_file():
+                    stale.append(f"{path} (missing)")
+                elif path.read_bytes() != expected.encode("utf-8"):
+                    stale.append(f"{path} (out of date)")
+            if stale:
+                print("FAIL: knowledge distillation artifact(s) stale: " + ", ".join(stale))
+                return 1
+            print(f"PASS: knowledge distillation artifact(s) up to date ({len(targets)} checked).")
+            return 0
         if args.json_out:
             args.json_out.parent.mkdir(parents=True, exist_ok=True)
-            args.json_out.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+            args.json_out.write_text(json_text, encoding="utf-8", newline="\n")
         if args.md_out:
             args.md_out.parent.mkdir(parents=True, exist_ok=True)
             args.md_out.write_text(md, encoding="utf-8", newline="\n")
