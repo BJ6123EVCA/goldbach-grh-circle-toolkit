@@ -13,7 +13,7 @@ This kit isolates the *elementary* half of that reduction. The main structural f
   then `f - a` is automatically monic of degree `n`. Hence the candidate pairs `(a, f - a)`
   are indexed by the monic polynomials `a` of degree `n - 1`.
 * `exists_irreducible_pair_of_card_lt`: a pigeonhole principle for such candidate sets. If
-  the "bad" candidates (those where `a` or `f - a` is reducible) are contained in a set `T`
+  the bad candidates (those where `a` or `f - a` is reducible) are contained in a set `T`
   with `T.card < S.card`, then a good pair exists.
 * `exists_pair_of_counting_bound`: consequently, the Goldbach statement follows from the
   existence, for every `(n, f)`, of a candidate set whose bad part is strictly smaller than
@@ -25,8 +25,8 @@ sieve literature. The kit deliberately contains no analytic estimate: it only pa
 elementary reduction so that such an estimate can be plugged in.
 
 Attribution: independent formalization (only `Mathlib`). The reduction shape is motivated by
-the function-field twin-prime / Goldbach circle of ideas (Lichtman, "A short proof of the
-twin prime and Goldbach conjectures over F_q[T]"), and by a public research-desk discussion
+the function-field twin-prime / Goldbach circle of ideas (Lichtman, A short proof of the
+twin prime and Goldbach conjectures over F_q[T]), and by a public research-desk discussion
 of the function-field Goldbach task (goldbach-proofs discussion #10646). No upstream proof
 text is copied or adapted; the analytic content is *not* claimed here.
 -/
@@ -123,7 +123,7 @@ variable {K : Type*} [Field K]
 /-! ## Prime powers on either side
 
 The von Mangoldt weights of the function-field sieve vanish off prime powers, so the
-combinatorial content of the "peel off prime powers" step is: a candidate that is a prime
+combinatorial content of the peel-off-prime-powers step is: a candidate that is a prime
 power on both sides and is *not* a proper power must be irreducible on both sides. -/
 
 /-- `a` is a prime power: `a = P ^ k` with `P` monic irreducible and `k ≥ 1`. -/
