@@ -1,0 +1,20 @@
+{
+  "id": "FunctionFieldGoldbachReductionKit",
+  "kind": "lean",
+  "stage": "polynomial",
+  "summary": "Elementary reduction of the function-field Goldbach statement over a finite field to a counting inequality: subtracting a degree-(n-1) polynomial from a monic degree-n polynomial stays monic of degree n, a pigeonhole principle for candidate sets whose bad part is strictly smaller, and the resulting conditional decomposition into a monic irreducible of degree n-1 plus a monic irreducible of degree n.",
+  "path": "lean/GoldbachCircleToolkit/FunctionFieldGoldbachReductionKit.lean",
+  "import": "GoldbachCircleToolkit.FunctionFieldGoldbachReductionKit",
+  "imports": [
+    "Mathlib"
+  ],
+  "symbols": [
+    "GoldbachCircleToolkit.FunctionFieldGoldbachReduction.sub_monic_of_natDegree_pred",
+    "GoldbachCircleToolkit.FunctionFieldGoldbachReduction.exists_irreducible_pair_of_card_lt",
+    "GoldbachCircleToolkit.FunctionFieldGoldbachReduction.exists_pair_of_counting_bound"
+  ],
+  "references": [
+    "lean/Examples/FunctionFieldGoldbachReductionKitDemo.lean",
+    "docs/attribution.d/FunctionFieldGoldbachReductionKit.md"
+  ]
+}
