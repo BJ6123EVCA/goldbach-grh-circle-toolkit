@@ -1,6 +1,6 @@
 # Attribution Shard: GOLDBACH_CROSS_CONJECTURE_FOLLOWUP_083921_20261210
 
-- 组件路径：docs/audits/2026-12-10-goldbach-cross-conjecture-followup-083921.md。
+- 组件路径：docs/audits/goldbach-proofs/snapshots/2026-12-10-goldbach-cross-conjecture-followup-083921.md。
 - 性质：依据公开上游源码快照编写的阶段性交叉猜想审查，不是新的数学证明，也不把上游声明归属于本工具库作者。
 - 上游仓库：CGandGameEngineLearner/goldbach-proofs。
 - 固定上游提交：08392168f420cf88f9412d7c19bd0c7c828a5151；比较基线：095aa9b7b33305c1604e822dc3010da2e23e7f36。

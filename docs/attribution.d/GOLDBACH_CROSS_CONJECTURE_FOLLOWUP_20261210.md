@@ -1,6 +1,6 @@
 # Attribution Shard: `GOLDBACH_CROSS_CONJECTURE_FOLLOWUP_20261210`
 
-- **组件路径**：[`docs/audits/2026-12-10-goldbach-cross-conjecture-followup.md`](../audits/2026-12-10-goldbach-cross-conjecture-followup.md)。
+- **组件路径**：[`docs/audits/goldbach-proofs/2026-12-10-goldbach-cross-conjecture-followup.md`](../audits/goldbach-proofs/2026-12-10-goldbach-cross-conjecture-followup.md)。
 - **性质**：依据公开源码快照撰写的二手跨猜想审查；不是新的数学证明，也不把上游数学结果归属给整理者。
 - **上游快照**：`CGandGameEngineLearner/goldbach-proofs`，主审固定提交 `54c2525ca22e84912cb029c2290aa0f377c67bc6`。该报告另记录了 2026-12-10 抽查的更新 main `a4ea9fc646c914d30d843a0a8ace95190bf8cbe9`，但明确说明 227 个新增文件尚未逐项审查。具体代码作者、方法来源及许可证以各上游文件为准。
 - **外部文献**：Lü、Wang、Wu，arXiv:2610.20242v2；OpenAI，2026-09-24 预印本；Jared Duker Lichtman，arXiv:2611.28392v1。另有 Merikoski 的 arXiv:1811.03008 / DOI:10.1112/jlms.12314，用于核对归一化素数间隔极限点的经典结果归属。本文仅转述来源主张，没有独立审稿这些论文。

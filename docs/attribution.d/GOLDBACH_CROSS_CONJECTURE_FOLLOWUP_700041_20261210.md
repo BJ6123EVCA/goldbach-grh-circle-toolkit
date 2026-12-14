@@ -1,6 +1,6 @@
 # Attribution Shard: GOLDBACH_CROSS_CONJECTURE_FOLLOWUP_700041_20261210
 
-- **组件路径**：docs/audits/2026-12-10-goldbach-cross-conjecture-followup-700041.md。
+- **组件路径**：docs/audits/goldbach-proofs/snapshots/2026-12-10-goldbach-cross-conjecture-followup-700041.md。
 - **性质**：依据公开源码快照撰写的阶段性跨猜想审查；不是新的数学证明，不把上游数学结果归属给整理者。
 - **上游快照**：CGandGameEngineLearner/goldbach-proofs，固定提交 7000415504280c6fe46b4a8e6153e8fc313155f2；相对 6d003e867af9b40493c41a2684201f7b3c2570f2 的增量为 297 个提交、300 个文件。
 - **外部归属**：报告中的 Chen、Erdős--Rankin、Maynard、Legendre、Erdős--Szemerédi、Chowla 等名称用于核对数学命题关系；源码中的作者、论文、实现和许可证以各上游文件为准。

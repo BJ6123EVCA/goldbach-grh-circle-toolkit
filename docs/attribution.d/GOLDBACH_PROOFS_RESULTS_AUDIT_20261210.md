@@ -1,6 +1,6 @@
 # 上游成果审查归属声明
 
-- 组件：[固定快照成果审查报告](../audits/2026-12-10-goldbach-proofs-results.md)及其精简机器证据。
+- 组件：[固定快照成果审查报告](../audits/goldbach-proofs/2026-12-10-goldbach-proofs-results.md)及其精简机器证据。
 - 性质：新编写的二手源码审查总结；不是新的数学证明，也没有把上游数学贡献归属给报告整理者。
 - 上游：[CGandGameEngineLearner/goldbach-proofs](https://github.com/CGandGameEngineLearner/goldbach-proofs/tree/3e5fd9e5f78f72ef63eafddd2625e2f649ea09a2)，固定提交 `3e5fd9e5f78f72ef63eafddd2625e2f649ea09a2`。具体数学作者、改编来源和原始许可仍以链接源码的归属声明为准。
 - 明确归因的外部成果包括 Eberhard、Han–Zhong，Shouqiao Wang / plby，rathmango/erdos-1066，MrMineev/erdos725，以及报告中的 Stromquist 和 HJSW 文献。这里只概述源码陈述，没有复制其证明实现。
