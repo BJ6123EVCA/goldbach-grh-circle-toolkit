@@ -37,7 +37,7 @@ contributes at most `C 2^j (j+2) / 4^j = C (j+2) / 2^j`, and `∑ (j+2)/2^j` con
 -/
 
 /-- **The dyadic majorant converges.** -/
-theorem summable_dyadic_log {C : ℝ} (hC : 0 ≤ C) :
+theorem summable_dyadic_log {C : ℝ} (_hC : 0 ≤ C) :
     Summable (fun j : ℕ => C * ((j : ℝ) + 2) / (2 : ℝ) ^ j) := by
   -- `∑ (j+2)/2^j` converges by the ratio test
   have h1 : Summable (fun j : ℕ => ((j : ℝ) + 2) * ((1 / 2 : ℝ)) ^ j) := by
@@ -50,7 +50,6 @@ theorem summable_dyadic_log {C : ℝ} (hC : 0 ≤ C) :
         (summable_geometric_of_norm_lt_one (by norm_num : ‖(1 / 2 : ℝ)‖ < 1)).mul_left 2
       have := hlin.add hconst
       refine this.congr (fun j => ?_)
-      push_cast
       ring
     · intro j
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
@@ -420,10 +419,7 @@ theorem logDeriv_weierstrassFactor_one_div {z ρ : ℂ} (hz : z ≠ ρ) (hρ : �
       unfold logDeriv
       simp only [Pi.div_apply]
       have hder : deriv (fun w : ℂ => 1 - w / ρ) z = -(1 / ρ) := by
-        have h1' : HasDerivAt (fun w : ℂ => w / ρ) (1 / ρ) z := by
-          simpa using (hasDerivAt_id z).div_const ρ
-        have h2' := (hasDerivAt_const (x := z) (c := (1:ℂ))).sub h1'
-        simpa using h2'.deriv
+        simp
       rw [hder]
       have hne : (1 - z / ρ) ≠ 0 := sub_ne_zero.mpr (Ne.symm hzr)
       field_simp

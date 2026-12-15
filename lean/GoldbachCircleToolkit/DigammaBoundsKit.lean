@@ -214,7 +214,7 @@ theorem weierstrassFactor_one_bound {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
     pow_nonneg (norm_nonneg z) 2]
 
 /-- The log of a factor is controlled by the factor's deviation from `1`. -/
-theorem norm_log_factor_sub_le {z u : ℂ} (hu : ‖u‖ ≤ 1 / 4) :
+theorem norm_log_factor_sub_le {u : ℂ} (hu : ‖u‖ ≤ 1 / 4) :
     ‖Complex.log (weierstrassFactor 1 u) - (weierstrassFactor 1 u - 1)‖
       ≤ 2 * ‖weierstrassFactor 1 u - 1‖ ^ 2 := by
   have hsmall : ‖weierstrassFactor 1 u - 1‖ ≤ 1 / 2 := by
@@ -384,7 +384,7 @@ theorem logDeriv_finset_weierstrass {ι : Type*} (s : Finset ι) (ρ : ι → �
 /-- **The canonical product converges locally uniformly** on `ball 0 (R/2)`, provided the
 zeros satisfy `∑ ‖1/aₙ‖² < ∞` and are eventually larger than `R` in modulus. -/
 theorem hasProdLocallyUniformly_weierstrassFactor {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
-    (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {R : ℝ} (hR : 0 ≤ R)
+    (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {R : ℝ}
     (hbig : ∀ᶠ n in atTop, R ≤ ‖a n‖) :
     HasProdLocallyUniformlyOn (fun n (z : ℂ) => weierstrassFactor 1 (z / a n))
       (fun z => ∏' i, weierstrassFactor 1 (z / a i)) (Metric.ball 0 (R / 2)) := by
@@ -424,10 +424,10 @@ theorem hasProdLocallyUniformly_weierstrassFactor {a : ℕ → ℂ} (hne : ∀ n
 /-- **The canonical product is holomorphic** on the disc: it is a locally uniform limit
 of the (entire) finite products. -/
 theorem differentiableOn_tprod {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
-    (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {R : ℝ} (hR : 0 ≤ R)
+    (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {R : ℝ} (_hR : 0 ≤ R)
     (hbig : ∀ᶠ n in atTop, R ≤ ‖a n‖) :
     DifferentiableOn ℂ (fun z => ∏' i, weierstrassFactor 1 (z / a i)) (Metric.ball 0 (R / 2)) := by
-  have hprod := hasProdLocallyUniformly_weierstrassFactor hne h hR hbig
+  have hprod := hasProdLocallyUniformly_weierstrassFactor hne h hbig
   rw [hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at hprod
   refine hprod.differentiableOn ?_ Metric.isOpen_ball
   refine Filter.Eventually.of_forall (fun s => ?_)
@@ -508,7 +508,7 @@ theorem logDeriv_tprod_weierstrass {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
     filter_upwards [hbig] with n hn
     show 2 * ‖z‖ + 2 ≤ ‖a n‖
     linarith [norm_nonneg z]
-  have hprod := hasProdLocallyUniformly_weierstrassFactor hne h hR2 hbigR
+  have hprod := hasProdLocallyUniformly_weierstrassFactor hne h hbigR
   rw [hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at hprod
   have hdiff : ∀ᶠ s : Finset ℕ in atTop,
       DifferentiableOn ℂ (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / a i))
@@ -721,8 +721,7 @@ theorem inv_GammaSeq_eq {s : ℂ} (hs : 0 < s.re) {n : ℕ} (hn : 0 < n) :
     rw [div_eq_mul_inv]
   -- `n^s = exp (s log n)`
   have hlogn : Complex.log (n : ℂ) = ((Real.log (n : ℝ) : ℝ) : ℂ) := by
-    have h := Complex.ofReal_log (x := (n : ℝ)) (by positivity)
-    simpa using h.symm
+    simp
   have hcpow : (n : ℂ) ^ s = Complex.exp (s * ((Real.log (n : ℝ) : ℝ) : ℂ)) := by
     rw [Complex.cpow_def_of_ne_zero hn0, hlogn]
     ring_nf
@@ -831,7 +830,7 @@ theorem tendsto_prod_psi (s : ℂ) :
     rw [Metric.mem_ball, dist_zero_right]
     simp only [hR]
     linarith [norm_nonneg s]
-  have hprod := hasProdLocallyUniformly_weierstrassFactor hne summable_psi_zeros hR2 hbig
+  have hprod := hasProdLocallyUniformly_weierstrassFactor hne summable_psi_zeros hbig
   exact (hprod.hasProd hmem).tendsto_prod_nat
 
 /-- **The infinite product is nonzero** for `Re s > 0` (so that `logDeriv` can be taken
@@ -965,7 +964,7 @@ Differentiating `1/Γ(s) = s e^{γs} ∏' j, E₁(s/(-(j+1)))` logarithmically g
 -/
 
 /-- The canonical product is differentiable at `s` (`Re s > 0`) and nonzero there. -/
-theorem differentiableAt_tprod_psi {s : ℂ} (hs : 0 < s.re) :
+theorem differentiableAt_tprod_psi {s : ℂ} (_hs : 0 < s.re) :
     DifferentiableAt ℂ (fun w : ℂ => ∏' j : ℕ,
       weierstrassFactor 1 (w / (-(((j : ℂ) + 1))))) s := by
   have hne : ∀ n : ℕ, (-(((n : ℂ) + 1))) ≠ 0 := by
