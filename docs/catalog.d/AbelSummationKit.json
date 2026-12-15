@@ -1,0 +1,21 @@
+{
+  "id": "AbelSummationKit",
+  "kind": "lean",
+  "stage": "explicit-bounds",
+  "summary": "Discrete Abel summation on ℕ → ℝ sequences: summation by parts, monotone telescoping bounds, and the two Abel-term estimates (bounded second term, vanishing first term).",
+  "path": "lean/GoldbachCircleToolkit/AbelSummationKit.lean",
+  "symbols": [
+    "abelIdentity",
+    "sumAbsDiffRange",
+    "sumSubSuccRange",
+    "abelSecondTermBound",
+    "abelFirstTermTendstoZero"
+  ],
+  "import": "GoldbachCircleToolkit.AbelSummationKit",
+  "imports": [
+    "Mathlib"
+  ],
+  "references": [
+    "docs/attribution.d/AbelSummationKit.md"
+  ]
+}
