@@ -53,7 +53,7 @@ theorem sumSubSuccRange (f : ℕ → ℝ) (n : ℕ) :
 /-- **Second Abel term is bounded**: if `f` is antitone and the partial sums of `g` are bounded by
 `C`, then the weighted-difference sum is bounded by `C · (f 0 − f n)`. -/
 theorem abelSecondTermBound {f g : ℕ → ℝ} (hf : Antitone f) (n : ℕ) {C : ℝ}
-    (hC : ∀ m, |∑ k ∈ Finset.range m, g k| ≤ C) (hC0 : 0 ≤ C) :
+    (hC : ∀ m, |∑ k ∈ Finset.range m, g k| ≤ C) :
     |∑ i ∈ Finset.range n, (f (i + 1) - f i) * (∑ k ∈ Finset.range (i + 1), g k)|
       ≤ C * (f 0 - f n) := by
   have hstep : ∀ i, |f (i + 1) - f i| = f i - f (i + 1) := by
