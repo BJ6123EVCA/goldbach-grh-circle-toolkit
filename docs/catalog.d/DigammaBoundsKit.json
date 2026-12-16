@@ -16,6 +16,7 @@
   ],
   "import": "GoldbachCircleToolkit.DigammaBoundsKit",
   "imports": [
-    "Mathlib"
+    "Mathlib",
+    "GoldbachCircleToolkit.ZetaCriticalLineHadamardKit"
   ]
 }

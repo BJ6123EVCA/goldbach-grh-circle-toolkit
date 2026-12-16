@@ -4,7 +4,7 @@ Digamma bounds from the elementary Weierstrass product for the Gamma function.
 This kit collects a self-contained, pure-Mathlib route to unconditional bounds on the
 digamma function `Complex.digamma = ψ = Γ'/Γ`:
 
-* `GoldbachMain.weierstrassFactor` : the elementary factor
+* `ZetaZeroDensityFoundation.weierstrassE1` : the elementary factor
   `E₁(z) = (1 - z) * exp z` with its zero set and its `E₁(z) - 1` bound near `0`;
   the finite Weierstrass identity for `Complex.GammaSeq`.
 * `GoldbachPsi.inv_GammaSeq_eq` : `1 / GammaSeq s n` in terms of `∏_{j<n} E₁(s/(-(j+1)))`.
@@ -21,11 +21,13 @@ Attribution and provenance: `docs/attribution.d/DigammaBoundsKit.md`.
 -/
 
 import Mathlib
+import GoldbachCircleToolkit.ZetaCriticalLineHadamardKit
 
 set_option maxHeartbeats 4000000
 
 open Complex Filter
 open scoped Topology
+open ZetaZeroDensityFoundation
 
 
 namespace GoldbachMain
@@ -165,128 +167,91 @@ theorem summable_log_one_add {u : ℕ → ℂ} (hsmall : ∀ᶠ n in atTop, ‖u
 
 
 
-noncomputable def weierstrassExp (p : ℕ) (z : ℂ) : ℂ :=
-  ∑ k ∈ Finset.Icc 1 p, z ^ k / (k : ℂ)
-
-noncomputable def weierstrassFactor (p : ℕ) (z : ℂ) : ℂ :=
-  (1 - z) * Complex.exp (weierstrassExp p z)
-
-/-- `E_p` vanishes exactly at `1`. -/
-theorem weierstrassFactor_eq_zero_iff (p : ℕ) (z : ℂ) :
-    weierstrassFactor p z = 0 ↔ z = 1 := by
-  unfold weierstrassFactor
-  rw [mul_eq_zero]
-  constructor
-  · rintro (h | h)
-    · exact (sub_eq_zero.mp h).symm
-    · exact absurd h (Complex.exp_ne_zero _)
-  · intro h
-    exact Or.inl (by rw [h]; ring)
-
-/-- Genus-1 estimate: `‖E₁(u) - 1‖ ≤ 3‖u‖²` for `‖u‖ ≤ ½`. -/
-theorem weierstrassFactor_one_bound {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
-    ‖weierstrassFactor 1 z - 1‖ ≤ 3 * ‖z‖ ^ 2 := by
-  have hrew : weierstrassFactor 1 z = (1 - z) * Complex.exp z := by
-    have h1 : weierstrassExp 1 z = z := by
-      rw [weierstrassExp, Finset.Icc_self, Finset.sum_singleton]
-      simp
-    rw [weierstrassFactor, h1]
-  rw [hrew]
-  have h := Complex.norm_exp_sub_one_sub_id_le (x := -z) (by rw [norm_neg]; linarith)
-  have hr : ‖Complex.exp (-z) - 1 + z‖ ≤ ‖z‖ ^ 2 := by
-    have e : Complex.exp (-z) - 1 - (-z) = Complex.exp (-z) - 1 + z := by ring
-    rw [e, norm_neg] at h
-    exact h
-  have hprod : Complex.exp z * Complex.exp (-z) = 1 := by
-    rw [← Complex.exp_add]; simp
-  have h2 : ((1 - z) - Complex.exp (-z)) * Complex.exp z = (1 - z) * Complex.exp z - 1 := by
-    rw [sub_mul, mul_comm (Complex.exp (-z)) (Complex.exp z), hprod]
-  rw [← h2]
-  rw [show (1 - z) - Complex.exp (-z) = -((Complex.exp (-z) - 1 + z)) by ring, norm_mul, norm_neg]
-  have hre : z.re ≤ 1 := by
-    have := Complex.re_le_norm z
+/-- Weakened form of `weierstrassE1_norm_sub_one_le` used to keep the constants below:
+on `‖z‖ ≤ 1/2`, `‖E₁(z) - 1‖ ≤ 3‖z‖²`. -/
+theorem weierstrassE1_norm_sub_one_le_three {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
+    ‖weierstrassE1 z - 1‖ ≤ 3 * ‖z‖ ^ 2 := by
+  have hb := weierstrassE1_norm_sub_one_le z
+  have hexp : Real.exp ‖z‖ ≤ 3 := by
+    refine le_trans (Real.exp_le_exp.mpr ?_) (le_of_lt Real.exp_one_lt_three)
     linarith
-  have hexp : ‖Complex.exp z‖ ≤ 3 := by
-    rw [Complex.norm_exp]
-    calc Real.exp z.re ≤ Real.exp 1 := Real.exp_le_exp.mpr hre
-      _ ≤ 3 := le_of_lt Real.exp_one_lt_three
-  nlinarith [hr, hexp, norm_nonneg (Complex.exp (-z) - 1 + z), norm_nonneg z,
-    pow_nonneg (norm_nonneg z) 2]
+  have hsq : (0 : ℝ) ≤ ‖z‖ ^ 2 := by positivity
+  nlinarith [hb, hexp, hsq]
 
 /-- The log of a factor is controlled by the factor's deviation from `1`. -/
 theorem norm_log_factor_sub_le {u : ℂ} (hu : ‖u‖ ≤ 1 / 4) :
-    ‖Complex.log (weierstrassFactor 1 u) - (weierstrassFactor 1 u - 1)‖
-      ≤ 2 * ‖weierstrassFactor 1 u - 1‖ ^ 2 := by
-  have hsmall : ‖weierstrassFactor 1 u - 1‖ ≤ 1 / 2 := by
-    have hb := weierstrassFactor_one_bound (le_trans hu (by norm_num))
+    ‖Complex.log (weierstrassE1 u) - (weierstrassE1 u - 1)‖
+      ≤ 2 * ‖weierstrassE1 u - 1‖ ^ 2 := by
+  have hsmall : ‖weierstrassE1 u - 1‖ ≤ 1 / 2 := by
+    have hb := weierstrassE1_norm_sub_one_le_three (le_trans hu (by norm_num))
     nlinarith [norm_nonneg u]
-  have heq : weierstrassFactor 1 u = 1 + (weierstrassFactor 1 u - 1) := by ring
+  have heq : weierstrassE1 u = 1 + (weierstrassE1 u - 1) := by ring
   rw [heq]
-  have hsimp : (1 : ℂ) + (weierstrassFactor 1 u - 1) - 1 = weierstrassFactor 1 u - 1 := by ring
+  have hsimp : (1 : ℂ) + (weierstrassE1 u - 1) - 1 = weierstrassE1 u - 1 := by ring
   rw [hsimp]
   exact norm_log_one_add_sub_self_le hsmall
 
 
 
 /-- Each factor of the canonical product is nonzero away from the zeros. -/
-theorem weierstrassFactor_ne_zero_of_ne {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0) {z : ℂ}
-    (hz : ∀ i, z ≠ a i) (n : ℕ) : weierstrassFactor 1 (z / a n) ≠ 0 := by
+theorem weierstrassE1_ne_zero_of_ne {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0) {z : ℂ}
+    (hz : ∀ i, z ≠ a i) (n : ℕ) : weierstrassE1 (z / a n) ≠ 0 := by
   intro h
   apply hz n
-  have h1 : z / a n = 1 := (weierstrassFactor_eq_zero_iff 1 (z / a n)).mp h
+  have h1 : z / a n = 1 := (weierstrassE1_eq_zero_iff (z / a n)).mp h
   exact div_eq_one_iff_eq (hne n) |>.mp h1
 
 /-- Summability of the deviations E₁(z/aₙ) - 1. -/
-theorem summable_sub_one_weierstrassFactor {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
+theorem summable_sub_one_weierstrassE1 {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
     (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {z : ℂ}
     (hbig : ∀ᶠ n in atTop, 2 * ‖z‖ ≤ ‖a n‖) :
-    Summable (fun n => weierstrassFactor 1 (z / a n) - 1) := by
+    Summable (fun n => weierstrassE1 (z / a n) - 1) := by
   refine Summable.of_norm_bounded_eventually_nat (h.mul_left (3 * ‖z‖ ^ 2)) ?_
   filter_upwards [hbig] with n hn
   have han : (0:ℝ) < ‖a n‖ := by rw [norm_pos_iff]; exact hne n
   have hz2 : ‖z / a n‖ ≤ 1 / 2 := by
     rw [norm_div, div_le_iff₀ han]
     nlinarith [norm_nonneg z]
-  refine (weierstrassFactor_one_bound hz2).trans (le_of_eq ?_)
+  refine (weierstrassE1_norm_sub_one_le_three hz2).trans (le_of_eq ?_)
   rw [norm_div, norm_inv, div_eq_mul_inv]
   ring
 
 /-- **Summability of the logarithms of the canonical product's factors.** -/
-theorem summable_log_weierstrassFactor {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
+theorem summable_log_weierstrassE1 {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
     (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {z : ℂ}
     (hbig : ∀ᶠ n in atTop, 4 * ‖z‖ ≤ ‖a n‖) :
-    Summable (fun n => Complex.log (weierstrassFactor 1 (z / a n))) := by
+    Summable (fun n => Complex.log (weierstrassE1 (z / a n))) := by
   have hbig2 : ∀ᶠ n in atTop, 2 * ‖z‖ ≤ ‖a n‖ := by
     filter_upwards [hbig] with n hn using le_trans (by linarith [norm_nonneg z] : 2 * ‖z‖ ≤ 4 * ‖z‖) hn
-  have hu : Summable (fun n => weierstrassFactor 1 (z / a n) - 1) :=
-    summable_sub_one_weierstrassFactor hne h hbig2
+  have hu : Summable (fun n => weierstrassE1 (z / a n) - 1) :=
+    summable_sub_one_weierstrassE1 hne h hbig2
   -- smallness and square-summability of the deviations
-  have hsmall : ∀ᶠ n in atTop, ‖weierstrassFactor 1 (z / a n) - 1‖ ≤ 1 / 2 := by
+  have hsmall : ∀ᶠ n in atTop, ‖weierstrassE1 (z / a n) - 1‖ ≤ 1 / 2 := by
     filter_upwards [hbig] with n hn
     have han : (0:ℝ) < ‖a n‖ := by rw [norm_pos_iff]; exact hne n
     have hz4 : ‖z / a n‖ ≤ 1 / 4 := by
       rw [norm_div, div_le_iff₀ han]
       nlinarith [norm_nonneg z]
-    have hb := weierstrassFactor_one_bound (le_trans hz4 (by norm_num))
+    have hb := weierstrassE1_norm_sub_one_le_three (le_trans hz4 (by norm_num))
     nlinarith [norm_nonneg (z / a n)]
-  have htwo : Summable (fun n => ‖weierstrassFactor 1 (z / a n) - 1‖ ^ 2) := by
+  have htwo : Summable (fun n => ‖weierstrassE1 (z / a n) - 1‖ ^ 2) := by
     refine Summable.of_norm_bounded_eventually_nat
-      (g := fun n => ‖weierstrassFactor 1 (z / a n) - 1‖) hu.norm ?_
+      (g := fun n => ‖weierstrassE1 (z / a n) - 1‖) hu.norm ?_
     filter_upwards [hsmall] with n hn
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    nlinarith [hn, norm_nonneg (weierstrassFactor 1 (z / a n) - 1)]
+    nlinarith [hn, norm_nonneg (weierstrassE1 (z / a n) - 1)]
   have hlog := summable_log_one_add hsmall hu htwo
   refine hlog.congr ?_
   intro n
-  rw [show (1 : ℂ) + (weierstrassFactor 1 (z / a n) - 1) = weierstrassFactor 1 (z / a n) by ring]
+  rw [show (1 : ℂ) + (weierstrassE1 (z / a n) - 1) = weierstrassE1 (z / a n) by ring]
 
 /-- **The canonical product does not vanish away from the zeros.** -/
-theorem tprod_weierstrassFactor_ne_zero {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
+theorem tprod_weierstrass_ne_zero {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
     (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {z : ℂ} (hz : ∀ i, z ≠ a i)
     (hbig : ∀ᶠ n in atTop, 4 * ‖z‖ ≤ ‖a n‖) :
-    ∏' i, weierstrassFactor 1 (z / a i) ≠ 0 := by
-  have hfn := weierstrassFactor_ne_zero_of_ne hne hz
-  have hsum := summable_log_weierstrassFactor hne h hbig
+    ∏' i, weierstrassE1 (z / a i) ≠ 0 := by
+  have hfn := weierstrassE1_ne_zero_of_ne hne hz
+  have hsum := summable_log_weierstrassE1 hne h hbig
   rw [← Complex.cexp_tsum_eq_tprod hfn hsum]
   exact Complex.exp_ne_zero _
 
@@ -296,109 +261,49 @@ theorem tprod_weierstrassFactor_ne_zero {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 
 
 
 
-/-- `E₁(u) = (1 - u) e^u`. -/
-theorem weierstrassFactor_one_eq (u : ℂ) :
-    weierstrassFactor 1 u = (1 - u) * Complex.exp u := by
-  have h1 : weierstrassExp 1 u = u := by
-    rw [weierstrassExp, Finset.Icc_self, Finset.sum_singleton]
-    simp
-  rw [weierstrassFactor, h1]
-
-/-- `(1 - u) e^u` has derivative `-u e^u`. -/
-theorem hasDerivAt_one_sub_mul_exp (u : ℂ) :
-    HasDerivAt (fun w : ℂ => (1 - w) * Complex.exp w) (-(u * Complex.exp u)) u := by
-  have h1 : HasDerivAt (fun w : ℂ => (1 : ℂ) - w) (-1) u := by
-    simpa using (hasDerivAt_id u).const_sub 1
-  have h2 : HasDerivAt (fun w : ℂ => Complex.exp w) (Complex.exp u) u :=
-    Complex.hasDerivAt_exp u
-  have hm := h1.mul h2
-  have hv : (-1 * Complex.exp u + (1 - u) * Complex.exp u) = -(u * Complex.exp u) := by ring
-  rw [hv] at hm
-  exact hm
-
-/-- Derivative of the genus-1 factor: `E₁'(u) = -u e^u`. -/
-theorem hasDerivAt_weierstrassFactor_one (u : ℂ) :
-    HasDerivAt (fun w : ℂ => weierstrassFactor 1 w) (-(u * Complex.exp u)) u :=
-  (hasDerivAt_one_sub_mul_exp u).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall (fun w => weierstrassFactor_one_eq w))
-
-/-- **Logarithmic derivative of the genus-1 factor**: `E₁'(u)/E₁(u) = -u/(1-u)`. -/
-theorem logDeriv_weierstrassFactor_one {u : ℂ} (hu : u ≠ 1) :
-    deriv (fun w : ℂ => weierstrassFactor 1 w) u / weierstrassFactor 1 u
-      = -(u / (1 - u)) := by
-  rw [(hasDerivAt_weierstrassFactor_one u).deriv, weierstrassFactor_one_eq]
-  have hne : (1 : ℂ) - u ≠ 0 := sub_ne_zero.mpr (Ne.symm hu)
-  field_simp
-
-/-- **The `z/ρ` form of the log-derivative**: `d/dz E₁(z/ρ) / E₁(z/ρ) = 1/(z-ρ) + 1/ρ`. -/
-theorem logDeriv_weierstrassFactor_div {ρ z : ℂ} (hρ : ρ ≠ 0) (hz : z ≠ ρ) :
-    deriv (fun w : ℂ => weierstrassFactor 1 (w / ρ)) z / weierstrassFactor 1 (z / ρ)
-      = 1 / (z - ρ) + 1 / ρ := by
-  have hinner : HasDerivAt (fun w : ℂ => w / ρ) (1 / ρ) z := by
-    simpa using (hasDerivAt_id z).div_const ρ
-  have hu : z / ρ ≠ 1 := by
-    intro h
-    have hz' : z = ρ := by
-      field_simp at h
-      exact h
-    exact hz hz'
-  have houter := (hasDerivAt_weierstrassFactor_one (z / ρ)).comp z hinner
-  have hfun : ((fun w : ℂ => weierstrassFactor 1 w) ∘ fun w : ℂ => w / ρ)
-      = (fun w : ℂ => weierstrassFactor 1 (w / ρ)) := rfl
-  rw [hfun] at houter
-  rw [houter.deriv]
-  have hE := weierstrassFactor_one_eq (z / ρ)
-  have hne : weierstrassFactor 1 (z / ρ) ≠ 0 := by
-    rw [hE]
-    exact mul_ne_zero (sub_ne_zero.mpr (Ne.symm hu)) (Complex.exp_ne_zero _)
-  rw [hE]
-  field_simp
-  ring
-
 /-- **Finite zero-sum formula**: the logarithmic derivative of a finite canonical product
 is the sum of 1/(z - ρᵢ) + 1/ρᵢ. -/
 theorem logDeriv_finset_weierstrass {ι : Type*} (s : Finset ι) (ρ : ι → ℂ) {z : ℂ}
     (hρ : ∀ i ∈ s, ρ i ≠ 0) (hz : ∀ i ∈ s, z ≠ ρ i) :
-    logDeriv (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / ρ i)) z
+    logDeriv (fun w : ℂ => ∏ i ∈ s, weierstrassE1 (w / ρ i)) z
       = ∑ i ∈ s, (1 / (z - ρ i) + 1 / ρ i) := by
-  have hfun : (∏ i ∈ s, (fun w : ℂ => weierstrassFactor 1 (w / ρ i)))
-      = (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / ρ i)) := by
+  have hfun : (∏ i ∈ s, (fun w : ℂ => weierstrassE1 (w / ρ i)))
+      = (fun w : ℂ => ∏ i ∈ s, weierstrassE1 (w / ρ i)) := by
     funext w
     rw [Finset.prod_apply]
   rw [← hfun, logDeriv_prod]
-  · exact Finset.sum_congr rfl (fun i hi => logDeriv_weierstrassFactor_div (hρ i hi) (hz i hi))
+  · exact Finset.sum_congr rfl (fun i hi => by
+      rw [logDeriv]
+      exact weierstrassE1_logDeriv (hρ i hi) (hz i hi))
   · intro i hi
     have hu : z / ρ i ≠ 1 := by
       intro h
       exact hz i hi ((div_eq_one_iff_eq (hρ i hi)).mp h)
-    rw [weierstrassFactor_one_eq]
-    exact mul_ne_zero (sub_ne_zero.mpr (Ne.symm hu)) (Complex.exp_ne_zero _)
+    rw [ne_eq, weierstrassE1_eq_zero_iff]
+    exact hu
   · intro i hi
-    have hd : DifferentiableAt ℂ (fun w : ℂ => (1 - w / ρ i) * Complex.exp (w / ρ i)) z := by
-      fun_prop
-    exact hd.congr_of_eventuallyEq
-      (Filter.Eventually.of_forall (fun w => (weierstrassFactor_one_eq (w / ρ i))))
-
+    simp only [weierstrassE1]
+    fun_prop
 
 
 /-- **The canonical product converges locally uniformly** on `ball 0 (R/2)`, provided the
 zeros satisfy `∑ ‖1/aₙ‖² < ∞` and are eventually larger than `R` in modulus. -/
-theorem hasProdLocallyUniformly_weierstrassFactor {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
+theorem hasProdLocallyUniformly_weierstrassE1 {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
     (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {R : ℝ}
     (hbig : ∀ᶠ n in atTop, R ≤ ‖a n‖) :
-    HasProdLocallyUniformlyOn (fun n (z : ℂ) => weierstrassFactor 1 (z / a n))
-      (fun z => ∏' i, weierstrassFactor 1 (z / a i)) (Metric.ball 0 (R / 2)) := by
+    HasProdLocallyUniformlyOn (fun n (z : ℂ) => weierstrassE1 (z / a n))
+      (fun z => ∏' i, weierstrassE1 (z / a i)) (Metric.ball 0 (R / 2)) := by
   set u : ℕ → ℝ := fun n => 3 * (R / 2) ^ 2 * ‖(a n)⁻¹‖ ^ 2 with hu
   have husumm : Summable u := h.mul_left _
   have hev : ∀ᶠ n in atTop,
-      ∀ z ∈ Metric.ball (0 : ℂ) (R / 2), ‖weierstrassFactor 1 (z / a n) - 1‖ ≤ u n := by
+      ∀ z ∈ Metric.ball (0 : ℂ) (R / 2), ‖weierstrassE1 (z / a n) - 1‖ ≤ u n := by
     filter_upwards [hbig] with n hn z hz
     have hzR : ‖z‖ < R / 2 := by simpa [Metric.mem_ball, dist_zero_right] using hz
     have han : (0:ℝ) < ‖a n‖ := by rw [norm_pos_iff]; exact hne n
     have hz2 : ‖z / a n‖ ≤ 1 / 2 := by
       rw [norm_div, div_le_iff₀ han]
       nlinarith [norm_nonneg z]
-    have hb := weierstrassFactor_one_bound hz2
+    have hb := weierstrassE1_norm_sub_one_le_three hz2
     refine hb.trans ?_
     have hgoal : u n = 3 * (R / 2) ^ 2 * ‖(a n)⁻¹‖ ^ 2 := rfl
     rw [hgoal, norm_div, norm_inv, div_eq_mul_inv]
@@ -410,11 +315,11 @@ theorem hasProdLocallyUniformly_weierstrassFactor {a : ℕ → ℂ} (hne : ∀ n
           have := pow_le_pow_left₀ hnn hle 2
           nlinarith
       _ = 3 * (R / 2) ^ 2 * ((‖a n‖)⁻¹) ^ 2 := by ring
-  have hcts : ∀ n, ContinuousOn (fun z : ℂ => weierstrassFactor 1 (z / a n) - 1)
+  have hcts : ∀ n, ContinuousOn (fun z : ℂ => weierstrassE1 (z / a n) - 1)
       (Metric.ball 0 (R / 2)) := by
     intro n
-    have hd : Differentiable ℂ (fun z : ℂ => weierstrassFactor 1 (z / a n) - 1) := by
-      unfold weierstrassFactor weierstrassExp
+    have hd : Differentiable ℂ (fun z : ℂ => weierstrassE1 (z / a n) - 1) := by
+      simp only [weierstrassE1]
       fun_prop
     exact hd.continuous.continuousOn
   have hmain := Summable.hasProdLocallyUniformlyOn_nat_one_add (R := ℂ)
@@ -426,25 +331,15 @@ of the (entire) finite products. -/
 theorem differentiableOn_tprod {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
     (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {R : ℝ} (_hR : 0 ≤ R)
     (hbig : ∀ᶠ n in atTop, R ≤ ‖a n‖) :
-    DifferentiableOn ℂ (fun z => ∏' i, weierstrassFactor 1 (z / a i)) (Metric.ball 0 (R / 2)) := by
-  have hprod := hasProdLocallyUniformly_weierstrassFactor hne h hbig
+    DifferentiableOn ℂ (fun z => ∏' i, weierstrassE1 (z / a i)) (Metric.ball 0 (R / 2)) := by
+  have hprod := hasProdLocallyUniformly_weierstrassE1 hne h hbig
   rw [hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at hprod
   refine hprod.differentiableOn ?_ Metric.isOpen_ball
   refine Filter.Eventually.of_forall (fun s => ?_)
-  have : Differentiable ℂ (fun z : ℂ => ∏ i ∈ s, weierstrassFactor 1 (z / a i)) := by
-    unfold weierstrassFactor weierstrassExp
+  have : Differentiable ℂ (fun z : ℂ => ∏ i ∈ s, weierstrassE1 (z / a i)) := by
+    simp only [weierstrassE1]
     fun_prop
   exact this.differentiableOn
-
-
-/-- E_p(1) = 0: the elementary factor vanishes at 1. -/
-theorem weierstrassFactor_at_one (p : ℕ) : weierstrassFactor p 1 = 0 := by
-  rw [weierstrassFactor, sub_self, zero_mul]
-
-/-- Each zero aₙ is an actual zero of its own factor. -/
-theorem weierstrassFactor_self {a : ℕ → ℂ} (n : ℕ) (hn : a n ≠ 0) :
-    weierstrassFactor 1 (a n / a n) = 0 := by
-  rw [div_self hn, weierstrassFactor_at_one]
 
 
 /-- The zero-sum summand is dominated by 2‖z‖/‖aₙ‖². -/
@@ -493,7 +388,7 @@ theorem summable_zerosum {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
 theorem logDeriv_tprod_weierstrass {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
     (h : Summable fun n => ‖(a n)⁻¹‖ ^ 2) {z : ℂ} (hz : ∀ i, z ≠ a i)
     (hbig : ∀ᶠ n in atTop, 4 * ‖z‖ + 2 ≤ ‖a n‖) :
-    logDeriv (fun w => ∏' i, weierstrassFactor 1 (w / a i)) z
+    logDeriv (fun w => ∏' i, weierstrassE1 (w / a i)) z
       = ∑' i, (1 / (z - a i) + 1 / a i) := by
   set R : ℝ := 2 * ‖z‖ + 2 with hR
   have hR2 : (0 : ℝ) ≤ R := by positivity
@@ -508,39 +403,39 @@ theorem logDeriv_tprod_weierstrass {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
     filter_upwards [hbig] with n hn
     show 2 * ‖z‖ + 2 ≤ ‖a n‖
     linarith [norm_nonneg z]
-  have hprod := hasProdLocallyUniformly_weierstrassFactor hne h hbigR
+  have hprod := hasProdLocallyUniformly_weierstrassE1 hne h hbigR
   rw [hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at hprod
   have hdiff : ∀ᶠ s : Finset ℕ in atTop,
-      DifferentiableOn ℂ (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / a i))
+      DifferentiableOn ℂ (fun w : ℂ => ∏ i ∈ s, weierstrassE1 (w / a i))
         (Metric.ball 0 (R / 2)) :=
     Filter.Eventually.of_forall (fun s => by
-      have hd : Differentiable ℂ (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / a i)) := by
-        unfold weierstrassFactor weierstrassExp
+      have hd : Differentiable ℂ (fun w : ℂ => ∏ i ∈ s, weierstrassE1 (w / a i)) := by
+        simp only [weierstrassE1]
         fun_prop
       exact hd.differentiableOn)
   have hderiv := hprod.deriv hdiff Metric.isOpen_ball
   have h1 : Tendsto (fun s : Finset ℕ =>
-        deriv (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / a i)) z)
-      atTop (𝓝 (deriv (fun w => ∏' i, weierstrassFactor 1 (w / a i)) z)) :=
+        deriv (fun w : ℂ => ∏ i ∈ s, weierstrassE1 (w / a i)) z)
+      atTop (𝓝 (deriv (fun w => ∏' i, weierstrassE1 (w / a i)) z)) :=
     hderiv.tendsto_at hzk
-  have h2 : Tendsto (fun s : Finset ℕ => ∏ i ∈ s, weierstrassFactor 1 (z / a i)) atTop
-      (𝓝 (∏' i, weierstrassFactor 1 (z / a i))) := hprod.tendsto_at hzk
-  have h3 : (∏' i, weierstrassFactor 1 (z / a i)) ≠ 0 :=
-    tprod_weierstrassFactor_ne_zero hne h hz hbig4
+  have h2 : Tendsto (fun s : Finset ℕ => ∏ i ∈ s, weierstrassE1 (z / a i)) atTop
+      (𝓝 (∏' i, weierstrassE1 (z / a i))) := hprod.tendsto_at hzk
+  have h3 : (∏' i, weierstrassE1 (z / a i)) ≠ 0 :=
+    tprod_weierstrass_ne_zero hne h hz hbig4
   have h4 := h1.div h2 h3
   have h4' : Tendsto (fun s : Finset ℕ =>
-        deriv (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / a i)) z
-          / (∏ i ∈ s, weierstrassFactor 1 (z / a i))) atTop
-      (𝓝 (deriv (fun w => ∏' i, weierstrassFactor 1 (w / a i)) z
-        / (∏' i, weierstrassFactor 1 (z / a i)))) := h4
+        deriv (fun w : ℂ => ∏ i ∈ s, weierstrassE1 (w / a i)) z
+          / (∏ i ∈ s, weierstrassE1 (z / a i))) atTop
+      (𝓝 (deriv (fun w => ∏' i, weierstrassE1 (w / a i)) z
+        / (∏' i, weierstrassE1 (z / a i)))) := h4
   have h5 : ∀ s : Finset ℕ,
-      deriv (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / a i)) z
-          / (∏ i ∈ s, weierstrassFactor 1 (z / a i))
+      deriv (fun w : ℂ => ∏ i ∈ s, weierstrassE1 (w / a i)) z
+          / (∏ i ∈ s, weierstrassE1 (z / a i))
         = ∑ i ∈ s, (1 / (z - a i) + 1 / a i) :=
     fun s => logDeriv_finset_weierstrass s a (fun i _ => hne i) (fun i _ => hz i)
   have hcongr : (fun s : Finset ℕ =>
-        deriv (fun w : ℂ => ∏ i ∈ s, weierstrassFactor 1 (w / a i)) z
-          / (∏ i ∈ s, weierstrassFactor 1 (z / a i)))
+        deriv (fun w : ℂ => ∏ i ∈ s, weierstrassE1 (w / a i)) z
+          / (∏ i ∈ s, weierstrassE1 (z / a i)))
       = (fun s : Finset ℕ => ∑ i ∈ s, (1 / (z - a i) + 1 / a i)) := by
     funext s
     exact h5 s
@@ -554,65 +449,6 @@ theorem logDeriv_tprod_weierstrass {a : ℕ → ℂ} (hne : ∀ n, a n ≠ 0)
 end GoldbachMain
 
 
-namespace GoldbachEntire
-
-/-- **A nowhere-vanishing entire function is the exponential of an entire function.**
-
-This is the missing `f/g = e^h` step of the Hadamard factorisation: take a primitive of
-the (entire) logarithmic derivative `g'/g`, then `g · e^{-H}` has vanishing derivative and
-hence is a nonzero constant, which itself is an exponential. -/
-theorem exists_exp_of_entire_ne_zero {g : ℂ → ℂ} (hg : Differentiable ℂ g)
-    (hne : ∀ z, g z ≠ 0) :
-    ∃ h : ℂ → ℂ, Differentiable ℂ h ∧ ∀ z, g z = Complex.exp (h z) := by
-  have hf : Differentiable ℂ (fun z => deriv g z / g z) := hg.deriv.div hg hne
-  obtain ⟨H, hH⟩ := hf.isExactOn_univ
-  have hH' : ∀ z, HasDerivAt H (deriv g z / g z) z := fun z => hH z (Set.mem_univ z)
-  have hk : ∀ z, HasDerivAt (fun w => g w * Complex.exp (-(H w))) 0 z := by
-    intro z
-    have h1 : HasDerivAt g (deriv g z) z := (hg z).hasDerivAt
-    have hneg : HasDerivAt (fun w => -(H w)) (-(deriv g z / g z)) z := (hH' z).neg
-    have h2 : HasDerivAt (fun w => Complex.exp (-(H w)))
-        (Complex.exp (-(H z)) * -(deriv g z / g z)) z := by
-      have h := (Complex.hasDerivAt_exp (-(H z))).comp z hneg
-      have hfun : (Complex.exp ∘ fun w => -(H w)) = fun w => Complex.exp (-(H w)) := by
-        funext w; rfl
-      rw [hfun] at h
-      exact h
-    have hm := h1.mul h2
-    have hzero : deriv g z * Complex.exp (-(H z))
-        + g z * (Complex.exp (-(H z)) * -(deriv g z / g z)) = 0 := by
-      have hgz := hne z
-      field_simp
-      ring
-    rw [hzero] at hm
-    exact hm
-  have hkdiff : Differentiable ℂ (fun w => g w * Complex.exp (-(H w))) := by
-    intro z
-    exact (hk z).differentiableAt
-  have hkderiv : ∀ z, deriv (fun w => g w * Complex.exp (-(H w))) z = 0 :=
-    fun z => (hk z).deriv
-  have hconst := is_const_of_deriv_eq_zero hkdiff hkderiv
-  have key : ∀ z, g z = (g 0 * Complex.exp (-(H 0))) * Complex.exp (H z) := by
-    intro z
-    have hz0 : g z * Complex.exp (-(H z)) = g 0 * Complex.exp (-(H 0)) := hconst z 0
-    have hexp : Complex.exp (-(H z)) * Complex.exp (H z) = 1 := by
-      rw [← Complex.exp_add]; simp
-    calc g z = g z * (Complex.exp (-(H z)) * Complex.exp (H z)) := by rw [hexp, mul_one]
-      _ = (g z * Complex.exp (-(H z))) * Complex.exp (H z) := by ring
-      _ = (g 0 * Complex.exp (-(H 0))) * Complex.exp (H z) := by rw [hz0]
-  set c : ℂ := g 0 * Complex.exp (-(H 0)) with hc
-  have hcne : c ≠ 0 := by
-    intro hcon
-    have h0 := key 0
-    rw [hcon, zero_mul] at h0
-    exact hne 0 h0
-  refine ⟨fun z => Complex.log c + H z, ?_, ?_⟩
-  · intro z
-    exact ((hH' z).differentiableAt).const_add (Complex.log c)
-  · intro z
-    rw [key z, Complex.exp_add, Complex.exp_log hcne]
-
-end GoldbachEntire
 
 open Complex Finset
 
@@ -647,11 +483,6 @@ theorem nat_add_one_ne_zero (j : ℕ) : ((j : ℂ) + 1) ≠ 0 := by
   have hj : (0 : ℝ) ≤ (j : ℝ) := Nat.cast_nonneg j
   linarith
 
-/-- `E₁(-x) = (1+x) e^{-x}`. -/
-theorem weierstrassFactor_neg (x : ℂ) :
-    weierstrassFactor 1 (-x) = (1 + x) * Complex.exp (-x) := by
-  rw [weierstrassFactor_one_eq, sub_neg_eq_add]
-
 /-- `harmonic n`, coerced to `ℂ`, is `∑_{j<n} 1/(j+1)`. -/
 theorem harmonic_cast_eq_sum (n : ℕ) :
     ((harmonic n : ℝ) : ℂ) = ∑ j ∈ Finset.range n, (((j : ℂ) + 1)⁻¹) := by
@@ -667,7 +498,7 @@ theorem harmonic_cast_eq_sum (n : ℕ) :
 /-- **Step ①**: the finite identity. -/
 theorem inv_GammaSeq_eq {s : ℂ} (hs : 0 < s.re) {n : ℕ} (hn : 0 < n) :
     1 / Complex.GammaSeq s n
-      = s * (∏ j ∈ Finset.range n, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))))
+      = s * (∏ j ∈ Finset.range n, weierstrassE1 (s / (-(((j : ℂ) + 1)))))
         * Complex.exp (-(s * (((Real.log (n : ℝ) - (harmonic n : ℝ)) : ℝ) : ℂ))) := by
   have hn0 : (n : ℂ) ≠ 0 := by
     have hn' : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
@@ -706,12 +537,12 @@ theorem inv_GammaSeq_eq {s : ℂ} (hs : 0 < s.re) {n : ℕ} (hn : 0 < n) :
     ring
   -- rewrite each `1 + s/(j+1)` in terms of `E₁`
   have hQ2 : (∏ j ∈ Finset.range n, (1 + s / ((j : ℂ) + 1)))
-      = (∏ j ∈ Finset.range n, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))))
+      = (∏ j ∈ Finset.range n, weierstrassE1 (s / (-(((j : ℂ) + 1)))))
         * Complex.exp (∑ j ∈ Finset.range n, s / ((j : ℂ) + 1)) := by
     rw [Complex.exp_sum, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl (fun j _ => ?_)
     rw [show s / (-(((j : ℂ) + 1))) = -(s / ((j : ℂ) + 1)) by rw [div_neg]]
-    rw [weierstrassFactor_neg]
+    rw [weierstrassE1, sub_neg_eq_add]
     rw [mul_assoc, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero, mul_one]
   -- the exponent sum is `s · H_n`
   have hHarm : (∑ j ∈ Finset.range n, s / ((j : ℂ) + 1))
@@ -726,10 +557,10 @@ theorem inv_GammaSeq_eq {s : ℂ} (hs : 0 < s.re) {n : ℕ} (hn : 0 < n) :
     rw [Complex.cpow_def_of_ne_zero hn0, hlogn]
     ring_nf
   -- nonvanishing of the product
-  have hPE : (∏ j ∈ Finset.range n, weierstrassFactor 1 (s / (-(((j : ℂ) + 1))))) ≠ 0 := by
+  have hPE : (∏ j ∈ Finset.range n, weierstrassE1 (s / (-(((j : ℂ) + 1))))) ≠ 0 := by
     refine Finset.prod_ne_zero_iff.mpr (fun j _ => ?_)
     intro h
-    rw [weierstrassFactor_eq_zero_iff] at h
+    rw [weierstrassE1_eq_zero_iff] at h
     have hb : (-(((j : ℂ) + 1))) ≠ 0 := neg_ne_zero.mpr (nat_add_one_ne_zero j)
     have h2 : s = -(((j : ℂ) + 1)) := by
       rw [div_eq_one_iff_eq hb] at h
@@ -774,9 +605,8 @@ This file proves the two facts that step ③ needs about it:
   infinite product `∏' j, E₁(s/(-(j+1)))`;
 * `tprod_psi_ne_zero` : that infinite product is nonzero (needed to take `logDeriv`).
 
-Both are specialisations of `GoldbachMain.hasProdLocallyUniformly_weierstrassFactor`
-(`work/Weierstrass.lean`) to the sequence `a j = -(j+1)`, whose inverse squares are
-summable and which grows like `j`.
+Both are specialisations of `GoldbachMain.hasProdLocallyUniformly_weierstrassE1`
+to the sequence `a j = -(j+1)`, whose inverse squares are summable and which grows like `j`.
 -/
 
 /-- `‖(-((n+1)))⁻¹‖² = 1/(n+1)²`. -/
@@ -809,8 +639,8 @@ theorem norm_psi_zero (n : ℕ) : ‖(-(((n : ℂ) + 1)))‖ = (n : ℝ) + 1 := 
 /-- **Step ②**: the partial products of the Euler product for `1/Γ` converge. -/
 theorem tendsto_prod_psi (s : ℂ) :
     Tendsto (fun n : ℕ =>
-        ∏ j ∈ Finset.range n, weierstrassFactor 1 (s / (-(((j : ℂ) + 1))))) atTop
-      (𝓝 (∏' j : ℕ, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))))) := by
+        ∏ j ∈ Finset.range n, weierstrassE1 (s / (-(((j : ℂ) + 1))))) atTop
+      (𝓝 (∏' j : ℕ, weierstrassE1 (s / (-(((j : ℂ) + 1)))))) := by
   set R : ℝ := 2 * ‖s‖ + 2 with hR
   have hR2 : (0 : ℝ) ≤ R := by positivity
   have hne : ∀ n : ℕ, (-(((n : ℂ) + 1))) ≠ 0 := by
@@ -830,14 +660,14 @@ theorem tendsto_prod_psi (s : ℂ) :
     rw [Metric.mem_ball, dist_zero_right]
     simp only [hR]
     linarith [norm_nonneg s]
-  have hprod := hasProdLocallyUniformly_weierstrassFactor hne summable_psi_zeros hbig
+  have hprod := hasProdLocallyUniformly_weierstrassE1 hne summable_psi_zeros hbig
   exact (hprod.hasProd hmem).tendsto_prod_nat
 
 /-- **The infinite product is nonzero** for `Re s > 0` (so that `logDeriv` can be taken
 in step ④). -/
 theorem tprod_psi_ne_zero {s : ℂ} (hs : 0 < s.re) :
-    ∏' j : ℕ, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))) ≠ 0 := by
-  refine tprod_weierstrassFactor_ne_zero (a := fun j : ℕ => -(((j : ℂ) + 1))) ?_ ?_ ?_ ?_
+    ∏' j : ℕ, weierstrassE1 (s / (-(((j : ℂ) + 1)))) ≠ 0 := by
+  refine tprod_weierstrass_ne_zero (a := fun j : ℕ => -(((j : ℂ) + 1))) ?_ ?_ ?_ ?_
   · intro n h
     have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
     have hz := norm_psi_zero n
@@ -884,10 +714,7 @@ theorem tendsto_scalar_psi (s : ℂ) :
 
 end GoldbachPsi
 
-#print axioms GoldbachPsi.tendsto_prod_psi
 
-#print axioms GoldbachPsi.tprod_psi_ne_zero
-#print axioms GoldbachPsi.tendsto_scalar_psi
 
 open Complex Finset Filter
 open scoped Topology
@@ -913,7 +740,7 @@ theorem gamma_ne_zero_of_re_pos {s : ℂ} (hs : 0 < s.re) : Complex.Gamma s ≠ 
 theorem inv_Gamma_eq_tprod {s : ℂ} (hs : 0 < s.re) :
     1 / Complex.Gamma s
       = s * Complex.exp (s * ((Real.eulerMascheroniConstant : ℝ) : ℂ))
-        * ∏' j : ℕ, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))) := by
+        * ∏' j : ℕ, weierstrassE1 (s / (-(((j : ℂ) + 1)))) := by
   have hΓ : Complex.Gamma s ≠ 0 := gamma_ne_zero_of_re_pos hs
   -- (1) `1 / GammaSeq → 1 / Gamma`
   have h1 : Tendsto (fun n : ℕ => 1 / Complex.GammaSeq s n) atTop
@@ -921,9 +748,9 @@ theorem inv_Gamma_eq_tprod {s : ℂ} (hs : 0 < s.re) :
     tendsto_const_nhds.div (Complex.GammaSeq_tendsto_Gamma s) hΓ
   -- (2) the right-hand sequence
   have h2 : Tendsto (fun n : ℕ =>
-        s * (∏ j ∈ Finset.range n, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))))
+        s * (∏ j ∈ Finset.range n, weierstrassE1 (s / (-(((j : ℂ) + 1)))))
           * Complex.exp (-(s * (((Real.log (n : ℝ) - (harmonic n : ℝ)) : ℝ) : ℂ)))) atTop
-      (𝓝 (s * (∏' j : ℕ, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))))
+      (𝓝 (s * (∏' j : ℕ, weierstrassE1 (s / (-(((j : ℂ) + 1)))))
           * Complex.exp (s * ((Real.eulerMascheroniConstant : ℝ) : ℂ)))) := by
     have hP := tendsto_prod_psi s
     have hS := tendsto_scalar_psi s
@@ -933,11 +760,11 @@ theorem inv_Gamma_eq_tprod {s : ℂ} (hs : 0 < s.re) :
   -- (3) they agree eventually
   have heq : ∀ᶠ n : ℕ in atTop,
       1 / Complex.GammaSeq s n
-        = s * (∏ j ∈ Finset.range n, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))))
+        = s * (∏ j ∈ Finset.range n, weierstrassE1 (s / (-(((j : ℂ) + 1)))))
           * Complex.exp (-(s * (((Real.log (n : ℝ) - (harmonic n : ℝ)) : ℝ) : ℂ))) :=
     eventually_atTop.2 ⟨1, fun n hn => inv_GammaSeq_eq hs (by omega)⟩
   have h3 : Tendsto (fun n : ℕ =>
-        s * (∏ j ∈ Finset.range n, weierstrassFactor 1 (s / (-(((j : ℂ) + 1)))))
+        s * (∏ j ∈ Finset.range n, weierstrassE1 (s / (-(((j : ℂ) + 1)))))
           * Complex.exp (-(s * (((Real.log (n : ℝ) - (harmonic n : ℝ)) : ℝ) : ℂ)))) atTop
       (𝓝 (1 / Complex.Gamma s)) := h1.congr' heq
   have huniq := tendsto_nhds_unique h3 h2
@@ -966,7 +793,7 @@ Differentiating `1/Γ(s) = s e^{γs} ∏' j, E₁(s/(-(j+1)))` logarithmically g
 /-- The canonical product is differentiable at `s` (`Re s > 0`) and nonzero there. -/
 theorem differentiableAt_tprod_psi {s : ℂ} (_hs : 0 < s.re) :
     DifferentiableAt ℂ (fun w : ℂ => ∏' j : ℕ,
-      weierstrassFactor 1 (w / (-(((j : ℂ) + 1))))) s := by
+      weierstrassE1 (w / (-(((j : ℂ) + 1))))) s := by
   have hne : ∀ n : ℕ, (-(((n : ℂ) + 1))) ≠ 0 := by
     intro n h
     have hz := norm_psi_zero n
@@ -1002,7 +829,7 @@ theorem digamma_eq_tsum {s : ℂ} (hs : 1 / 4 ≤ s.re) :
     linarith
   have hΓ : Complex.Gamma s ≠ 0 := Complex.Gamma_ne_zero hne
   have hΓd : DifferentiableAt ℂ Complex.Gamma s := Complex.differentiableAt_Gamma s hne
-  set P : ℂ → ℂ := fun w => ∏' j : ℕ, weierstrassFactor 1 (w / (-(((j : ℂ) + 1)))) with hPdef
+  set P : ℂ → ℂ := fun w => ∏' j : ℕ, weierstrassE1 (w / (-(((j : ℂ) + 1)))) with hPdef
   have hPd : DifferentiableAt ℂ P s := differentiableAt_tprod_psi hs0
   have hPne : P s ≠ 0 := tprod_psi_ne_zero hs0
   -- value of `1/Γ` at `s`
@@ -1135,8 +962,8 @@ The bound proved here is
 
 `ψ(z) = -γ + ∑' n, (1/(n+1) - 1/(n+z))`.
 
-The threshold `Re z ≥ 1/4` is what the frozen statement needs: `trunc` evaluates `ψ` at
-`(s+e)/2` with `Re s = 1/2 + η ≥ 1/2`, so the arguments have `Re ≥ 1/4`.
+The threshold `Re z ≥ 1/4` is convenient for applications in which `ψ` is evaluated at
+arguments with real part ≥ 1/4, for example at `(s + e) / 2` for `Re s ≥ 1/2`.
 
 That series identity is the log-derivative of the Euler/Weierstrass product for `1/Γ`.
 It is *not* in Mathlib: there is no Weierstrass product for `Gamma`, and
@@ -1272,23 +1099,20 @@ Four steps would discharge it in Lean:
    `1 / GammaSeq s n = s · ∏_{j<n} E₁(s/(-(j+1))) · exp(-(s · (log n - H_n)))`,
    with `H_n = harmonic n`.
 2. **product convergence**: `Σ 1/(j+1)² < ∞` ⟹ `∏_{j<n} E₁(s/(-(j+1))) → ∏' ...`
-   (the workspace's `hasProdLocallyUniformly_weierstrassFactor` gives this locally
-   uniformly; Mathlib's `HasProdLocallyUniformlyOn.hasProd` evaluates it at `s`).
+   (`hasProdLocallyUniformly_weierstrassE1` gives this locally uniformly;
+   Mathlib's `HasProdLocallyUniformlyOn.hasProd` evaluates it at `s`).
 3. **limit**: `GammaSeq s n → Γ s` ⟹ `1/GammaSeq s n → 1/Γ s`, and
    `log n - H_n → -γ` (from `Real.tendsto_harmonic_sub_log`), so
    `1/Γ(s) = s e^{γs} ∏' j, E₁(s/(-(j+1)))`.
-4. **log-derivative**: `logDeriv` of both sides using the workspace's
-   `logDeriv_tprod_weierstrass`; this gives exactly `hser`.
+4. **log-derivative**: `logDeriv` of both sides using `logDeriv_tprod_weierstrass`;
+   this gives exactly `hser`.
 
-Steps 1, 3, 4 are new work; step 2 needs the Weierstrass-factor machinery to be moved
-from `work/MERGED_ALL.lean` into an importable module.
+Steps 1, 3 and 4 are the new content; step 2 uses the general Weierstrass-product
+machinery developed earlier in this file.
 -/
 
 end GoldbachPsi
 
-#print axioms GoldbachPsi.norm_psi_term_le
-#print axioms GoldbachPsi.norm_psi_series_le
-#print axioms GoldbachPsi.norm_digamma_le_of_series
 
 open Complex Finset
 
@@ -1400,8 +1224,6 @@ theorem norm_digamma_le {s : ℂ} (hs : 1 / 4 ≤ s.re) :
 
 end GoldbachPsi
 
-#print axioms GoldbachPsi.digamma_eq_tsum
-#print axioms GoldbachPsi.norm_digamma_le
 
 open Complex
 
@@ -1452,7 +1274,6 @@ theorem norm_term_deriv_le {c : ℝ} (hc : 0 < c) (hc1 : c ≤ 1) {s : ℂ} (hs 
 
 end GoldbachPsi
 
-#print axioms GoldbachPsi.norm_term_deriv_le
 
 open Complex
 
@@ -1461,7 +1282,7 @@ namespace GoldbachPsi
 /-!
 # Step 1 of the tech-debt plan: the digamma bound at a general threshold
 
-`PSI_FINAL` proves `‖ψ(s)‖ ≤ γ + 4 + (π²/6)‖s‖` for `Re s ≥ 1/4`.  The Cauchy estimate
+`norm_digamma_le` proves `‖ψ(s)‖ ≤ γ + 4 + (π²/6)‖s‖` for `Re s ≥ 1/4`.  The Cauchy estimate
 for `ψ'` needs the bound on a whole disc, so we need some slack: here we get
 
 `‖ψ(s)‖ ≤ γ + 4 + (π²/6)‖s+1‖ + 1/c`   for `Re s ≥ c > 0`,
@@ -1501,7 +1322,6 @@ theorem norm_digamma_le_gen {c : ℝ} (hc : 0 < c) {s : ℂ} (hs : c ≤ s.re) :
 
 end GoldbachPsi
 
-#print axioms GoldbachPsi.norm_digamma_le_gen
 
 open Complex Filter
 open scoped Topology
@@ -1724,6 +1544,3 @@ theorem norm_deriv_digamma_le {c : ℝ} (hc : 1 / 4 < c) (hc1 : c ≤ 1) {s : �
 
 end GoldbachPsi
 
-#print axioms GoldbachPsi.deriv_digamma_eq
-#print axioms GoldbachPsi.norm_tsum_deriv_series_le
-#print axioms GoldbachPsi.norm_deriv_digamma_le

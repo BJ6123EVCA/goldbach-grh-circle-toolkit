@@ -4,10 +4,14 @@ namespace GoldbachCircleToolkitExamples
 
 open Complex
 
-/-- The logarithmic derivative of `E₁(· / 1)` at `z = 2` is `1 / (2 - 1) + 1 / 1`. -/
+/-- The `C = 1` case of the dyadic majorant `∑ (j + 2) / 2^j`. -/
 theorem hadamardElementaryDemo :
-    logDeriv (fun w : ℂ => GoldbachHadamard.weierstrassFactor 1 (w / 1)) 2
-      = 1 / (2 - 1) + 1 / 1 :=
-  GoldbachHadamard.logDeriv_weierstrassFactor_one_div (by norm_num) (by norm_num)
+    Summable (fun j : ℕ => ((j : ℝ) + 2) / (2 : ℝ) ^ j) := by
+  simpa using GoldbachHadamard.summable_dyadic_log (C := 1) (by norm_num)
+
+/-- The algebraic form of the Hadamard term `1/(z - ρ) + 1/ρ = z/(ρ(z - ρ))`. -/
+theorem hadamardTermDemo {z ρ : ℂ} (hz : z ≠ ρ) (hρ : ρ ≠ 0) :
+    1 / (z - ρ) + 1 / ρ = z / (ρ * (z - ρ)) :=
+  GoldbachHadamard.hadamard_term_eq hz hρ
 
 end GoldbachCircleToolkitExamples

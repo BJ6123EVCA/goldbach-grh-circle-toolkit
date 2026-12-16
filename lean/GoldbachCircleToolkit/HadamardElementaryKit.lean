@@ -5,10 +5,11 @@ This kit collects the elementary part of the Hadamard product machinery, all in 
 namespace `GoldbachHadamard`:
 
 * `summable_dyadic_log` : `∑ (j+2)/2^j` converges, the dyadic majorant for `∑ 1/‖ρ‖²`.
-* `weierstrassFactor` estimates, `Multipliable (fun i => E₁(z/ρ i))` from
-  `∑ 1/‖ρ i‖² < ∞` (`multipliable_weierstrassFactor_one`).
+* `Multipliable (fun i => E₁(z/ρ i))` from `∑ 1/‖ρ i‖² < ∞` (`multipliable_weierstrassFactor_one`),
+  using the elementary factor `ZetaZeroDensityFoundation.weierstrassE1` from
+  `ZetaCriticalLineHadamardKit`.
 * `tprod_ne_zero_of_summable` : the canonical product does not vanish.
-* `logDeriv_weierstrassFactor_one_div` : `logDeriv (E₁(·/ρ)) z = 1/(z-ρ) + 1/ρ`.
+* `logDeriv_tprod_eq_deriv` : the logarithmic derivative of a Hadamard product.
 * `logDeriv_eq_of_hadamard_product` : if `Λ = exp (a·y + b) * ∏' i, E₁(·/ρ i)` and the
   product is `exp (S y)` with `deriv S z = ∑' i, (1/(z-ρ i) + 1/ρ i)`, then
   `logDeriv Λ z = a + ∑' i, (1/(z-ρ i) + 1/ρ i)`.
@@ -19,12 +20,13 @@ Attribution and provenance: `docs/attribution.d/HadamardElementaryKit.md`.
 -/
 
 import Mathlib
+import GoldbachCircleToolkit.ZetaCriticalLineHadamardKit
 
 set_option maxHeartbeats 4000000
 
 open Real
+open ZetaZeroDensityFoundation
 
-set_option maxHeartbeats 2000000
 
 namespace GoldbachHadamard
 
@@ -64,112 +66,9 @@ theorem summable_dyadic_log {C : ℝ} (_hC : 0 ≤ C) :
 
 end GoldbachHadamard
 
-#print axioms GoldbachHadamard.summable_dyadic_log
-
-open Complex
-
-namespace GoldbachHadamard
-
-/-!
-# Hadamard / Weierstrass elementary factors
-
-Mathlib has no Hadamard factorisation.  This file starts the construction with the
-Weierstrass elementary factors
-
-`E_p(z) = (1 - z) * exp (z + z²/2 + … + z^p/p)`,
-
-which are the building blocks of the canonical product over the zeros of an entire
-function.  We record the structural facts needed for the convergence theory, and the
-key estimate `‖E_p(z) - 1‖ ≤ 2 ‖z‖^{p+1}` on the disc `‖z‖ ≤ 1/2`.
--/
-
-/-- The Weierstrass elementary factor of genus `p`. -/
-noncomputable def weierstrassFactor (p : ℕ) (z : ℂ) : ℂ :=
-  (1 - z) * Complex.exp (∑ k ∈ Finset.Icc 1 p, z ^ k / (k : ℂ))
-
-/-- `E_0(z) = 1 - z`. -/
-@[simp]
-theorem weierstrassFactor_zero (z : ℂ) : weierstrassFactor 0 z = 1 - z := by
-  simp [weierstrassFactor]
-
-/-- `E_1(z) = (1 - z) exp z`. -/
-theorem weierstrassFactor_one (z : ℂ) : weierstrassFactor 1 z = (1 - z) * Complex.exp z := by
-  simp [weierstrassFactor]
-
-/-- The recursion `E_p = E_{p-1} * exp (z^p / p)`. -/
-theorem weierstrassFactor_rec (p : ℕ) (z : ℂ) :
-    weierstrassFactor (p + 1) z
-      = weierstrassFactor p z * Complex.exp (z ^ (p + 1) / ((p + 1 : ℕ) : ℂ)) := by
-  unfold weierstrassFactor
-  rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ p + 1), Complex.exp_add]
-  ring
-
-/-- The elementary factor is entire. -/
-theorem differentiable_weierstrassFactor (p : ℕ) :
-    Differentiable ℂ (weierstrassFactor p) := by
-  unfold weierstrassFactor
-  fun_prop
-
-/-- `E_p` vanishes exactly at `1`. -/
-theorem weierstrassFactor_eq_zero_iff (p : ℕ) (z : ℂ) :
-    weierstrassFactor p z = 0 ↔ z = 1 := by
-  unfold weierstrassFactor
-  rw [mul_eq_zero]
-  constructor
-  · rintro (h | h)
-    · exact (sub_eq_zero.mp h).symm
-    · exact absurd h (Complex.exp_ne_zero _)
-  · intro h
-    exact Or.inl (by rw [h]; ring)
-
-/-- `E_p(1) = 0`. -/
-theorem weierstrassFactor_one_eq_zero (p : ℕ) : weierstrassFactor p 1 = 0 :=
-  (weierstrassFactor_eq_zero_iff p 1).mpr rfl
-
-/-- Away from `1`, the elementary factor does not vanish. -/
-theorem weierstrassFactor_ne_zero (p : ℕ) {z : ℂ} (hz : z ≠ 1) :
-    weierstrassFactor p z ≠ 0 :=
-  fun h => hz ((weierstrassFactor_eq_zero_iff p z).mp h)
-
-/-- **Genus-1 convergence estimate**: on the disc `‖z‖ ≤ 1/2` the elementary factor is
-exponentially close to `1`, with second-order vanishing.
-
-This is the input for the convergence of `∏ₙ E₁(·/aₙ)` under `∑ ‖1/aₙ‖² < ∞`, which is
-the canonical product attached to an entire function of order `1` (the case relevant to
-Dirichlet `L`-functions). -/
-theorem weierstrassFactor_one_bound {z : ℂ} (hz : ‖z‖ ≤ 1 / 2) :
-    ‖weierstrassFactor 1 z - 1‖ ≤ 3 * ‖z‖ ^ 2 := by
-  have hz1 : ‖(-z : ℂ)‖ ≤ 1 := by rw [norm_neg]; linarith
-  have h := Complex.norm_exp_sub_one_sub_id_le (x := -z) hz1
-  have hr : ‖Complex.exp (-z) - 1 + z‖ ≤ ‖z‖ ^ 2 := by
-    have e : Complex.exp (-z) - 1 - (-z) = Complex.exp (-z) - 1 + z := by ring
-    rw [e, norm_neg] at h
-    exact h
-  have hprod : Complex.exp z * Complex.exp (-z) = 1 := by
-    rw [← Complex.exp_add]; simp
-  have h2 : ((1 - z) - Complex.exp (-z)) * Complex.exp z
-      = (1 - z) * Complex.exp z - 1 := by
-    rw [sub_mul, mul_comm (Complex.exp (-z)) (Complex.exp z), hprod]
-  have key : weierstrassFactor 1 z - 1
-      = -((Complex.exp (-z) - 1 + z)) * Complex.exp z := by
-    rw [weierstrassFactor_one, ← h2,
-      show (1 - z) - Complex.exp (-z) = -((Complex.exp (-z) - 1 + z)) by ring]
-  rw [key, norm_mul, norm_neg]
-  have hre : z.re ≤ 1 := by
-    have := Complex.re_le_norm z
-    linarith
-  have hexp : ‖Complex.exp z‖ ≤ 3 := by
-    rw [Complex.norm_exp]
-    calc Real.exp z.re ≤ Real.exp 1 := Real.exp_le_exp.mpr hre
-      _ ≤ 3 := le_of_lt Real.exp_one_lt_three
-  have hsq : (0 : ℝ) ≤ ‖z‖ ^ 2 := by positivity
-  nlinarith [hr, hexp, norm_nonneg (Complex.exp (-z) - 1 + z), hsq]
-
-end GoldbachHadamard
 
 open Complex MeasureTheory Real
 
-set_option maxHeartbeats 2000000
 
 namespace GoldbachHadamard
 
@@ -224,13 +123,9 @@ theorem summable_hadamard_term {ρ : ℕ → ℂ} {z : ℂ}
 
 end GoldbachHadamard
 
-#print axioms GoldbachHadamard.hadamard_term_eq
-#print axioms GoldbachHadamard.norm_hadamard_term_le
-#print axioms GoldbachHadamard.summable_hadamard_term
 
 open Complex MeasureTheory Real
 
-set_option maxHeartbeats 2000000
 
 namespace GoldbachHadamard
 
@@ -240,7 +135,7 @@ namespace GoldbachHadamard
 Given zeros `ρ i` with `∑ 1/‖ρ i‖² < ∞` and `‖ρ i‖ ≥ 2‖z‖` eventually, the canonical
 product `∏ E₁(z/ρ i)` converges, because
 
-  `‖E₁(w) - 1‖ ≤ 3‖w‖²`   for `‖w‖ ≤ 1/2`   (`weierstrassFactor_one_bound`)
+  `‖weierstrassE1 w - 1‖ ≤ (1/2)‖w‖² exp ‖w‖`   (`weierstrassE1_norm_sub_one_le`)
 
 and `∑ 3‖z‖²/‖ρ i‖² < ∞`.  The convergence is `Multipliable`, i.e. the partial products
 converge to a nonzero-symbol limit in `ℂ`.
@@ -250,21 +145,27 @@ converge to a nonzero-symbol limit in `ℂ`.
 theorem multipliable_weierstrassFactor_one {ι : Type*} {ρ : ι → ℂ} {z : ℂ}
     (hρ : ∀ i, 2 * ‖z‖ ≤ ‖ρ i‖) (hρne : ∀ i, ρ i ≠ 0)
     (hsum : Summable (fun i => 1 / ‖ρ i‖ ^ 2)) :
-    Multipliable (fun i => weierstrassFactor 1 (z / ρ i)) := by
+    Multipliable (fun i => weierstrassE1 (z / ρ i)) := by
   -- rewrite as `1 + f`
-  have hrew : (fun i => weierstrassFactor 1 (z / ρ i))
-      = fun i => 1 + (weierstrassFactor 1 (z / ρ i) - 1) := by
+  have hrew : (fun i => weierstrassE1 (z / ρ i))
+      = fun i => 1 + (weierstrassE1 (z / ρ i) - 1) := by
     funext i; ring
   rw [hrew]
   apply multipliable_one_add_of_summable
   -- bound `‖E₁(z/ρ i) - 1‖ ≤ 3 ‖z/ρ i‖²`
-  have hbound : ∀ i, ‖weierstrassFactor 1 (z / ρ i) - 1‖ ≤ 3 * ‖z / ρ i‖ ^ 2 := by
+  have hbound : ∀ i, ‖weierstrassE1 (z / ρ i) - 1‖ ≤ 3 * ‖z / ρ i‖ ^ 2 := by
     intro i
-    apply weierstrassFactor_one_bound
-    rw [norm_div]
-    have hρpos : 0 < ‖ρ i‖ := norm_pos_iff.mpr (hρne i)
-    rw [div_le_iff₀ hρpos]
-    linarith [hρ i, norm_nonneg z]
+    have hsmall : ‖z / ρ i‖ ≤ 1 / 2 := by
+      rw [norm_div]
+      have hρpos : 0 < ‖ρ i‖ := norm_pos_iff.mpr (hρne i)
+      rw [div_le_iff₀ hρpos]
+      linarith [hρ i, norm_nonneg z]
+    have hb := weierstrassE1_norm_sub_one_le (z / ρ i)
+    have hexp : Real.exp ‖z / ρ i‖ ≤ 3 := by
+      refine le_trans (Real.exp_le_exp.mpr ?_) (le_of_lt Real.exp_one_lt_three)
+      linarith
+    have hsq : (0 : ℝ) ≤ ‖z / ρ i‖ ^ 2 := by positivity
+    nlinarith [hb, hexp, hsq]
   -- the comparison series
   have hcmp : Summable (fun i => 3 * ‖z / ρ i‖ ^ 2) := by
     have h2 : (fun i => 3 * ‖z / ρ i‖ ^ 2) = fun i => 3 * ‖z‖ ^ 2 * (1 / ‖ρ i‖ ^ 2) := by
@@ -279,11 +180,9 @@ theorem multipliable_weierstrassFactor_one {ι : Type*} {ρ : ι → ℂ} {z : �
 
 end GoldbachHadamard
 
-#print axioms GoldbachHadamard.multipliable_weierstrassFactor_one
 
 open Complex MeasureTheory Real
 
-set_option maxHeartbeats 2000000
 
 namespace GoldbachHadamard
 
@@ -377,12 +276,9 @@ theorem tprod_ne_zero_of_summable {f : ℕ → ℂ}
 
 end GoldbachHadamard
 
-#print axioms GoldbachHadamard.norm_prod_one_add_sub_one_le
-#print axioms GoldbachHadamard.tprod_ne_zero_of_summable
 
 open Complex MeasureTheory Real
 
-set_option maxHeartbeats 2000000
 
 namespace GoldbachHadamard
 
@@ -400,48 +296,12 @@ With `w = z/ρ` this gives
 which is exactly the Hadamard summand.
 -/
 
-/-- **The log-derivative of `E₁(·/ρ)` is the Hadamard summand.** -/
-theorem logDeriv_weierstrassFactor_one_div {z ρ : ℂ} (hz : z ≠ ρ) (hρ : ρ ≠ 0) :
-    logDeriv (fun w : ℂ => weierstrassFactor 1 (w / ρ)) z
-      = 1 / (z - ρ) + 1 / ρ := by
-  have hzr : z / ρ ≠ 1 := by
-    intro h
-    rw [div_eq_one_iff_eq hρ] at h
-    exact hz h
-  have hfun : (fun w : ℂ => weierstrassFactor 1 (w / ρ))
-      = fun w => (1 - w / ρ) * Complex.exp (w / ρ) := by
-    funext w
-    rw [weierstrassFactor_one]
-  have h1ne : (1 - z / ρ) ≠ 0 := sub_ne_zero.mpr (Ne.symm hzr)
-  have hexpne : Complex.exp (z / ρ) ≠ 0 := Complex.exp_ne_zero _
-  rw [hfun, logDeriv_fun_mul z h1ne hexpne]
-  · have h1 : logDeriv (fun w : ℂ => 1 - w / ρ) z = 1 / (z - ρ) := by
-      unfold logDeriv
-      simp only [Pi.div_apply]
-      have hder : deriv (fun w : ℂ => 1 - w / ρ) z = -(1 / ρ) := by
-        simp
-      rw [hder]
-      have hne : (1 - z / ρ) ≠ 0 := sub_ne_zero.mpr (Ne.symm hzr)
-      field_simp
-      ring
-    have h2 : logDeriv (fun w : ℂ => Complex.exp (w / ρ)) z = 1 / ρ := by
-      unfold logDeriv
-      simp only [Pi.div_apply]
-      have h1' : HasDerivAt (fun w : ℂ => w / ρ) (1 / ρ) z := by
-        simpa using (hasDerivAt_id z).div_const ρ
-      have h2' := h1'.cexp
-      rw [h2'.deriv]
-      field_simp
-    rw [h1, h2]
-  · exact differentiableAt_const _ |>.sub (differentiableAt_id.div_const ρ)
-  · fun_prop
+
 end GoldbachHadamard
 
-#print axioms GoldbachHadamard.logDeriv_weierstrassFactor_one_div
 
 open Complex MeasureTheory Real
 
-set_option maxHeartbeats 2000000
 
 namespace GoldbachHadamard
 
@@ -454,7 +314,7 @@ Write the canonical product as `P z = ∏' i, E₁(z/ρ i)`.  Once we know
   `logDeriv (exp ∘ S) z = deriv (exp ∘ S) z / exp (S z) = (exp (S z) · deriv S z) / exp (S z) = deriv S z`.
 
 and the derivative of `S` is the term-by-term sum of the `logDeriv`s, which is what
-`HADSTEP8.logDeriv_weierstrassFactor_one_div` computes.
+`weierstrassE1_logDeriv` computes.
 -/
 
 /-- **The logarithmic derivative of `exp ∘ S` is `deriv S`.** -/
@@ -517,6 +377,3 @@ theorem logDeriv_eq_of_hadamard_product {Λ : ℂ → ℂ} {f : ℕ → ℂ → 
 
 end GoldbachHadamard
 
-#print axioms GoldbachHadamard.logDeriv_exp_comp
-#print axioms GoldbachHadamard.logDeriv_tprod_eq_deriv
-#print axioms GoldbachHadamard.logDeriv_eq_of_hadamard_product
