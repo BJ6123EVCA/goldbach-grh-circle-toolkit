@@ -2,7 +2,7 @@
   "id": "PrimitiveCharacterOrthogonalityKit",
   "kind": "lean",
   "stage": "harmonic",
-  "summary": "Pure-Mathlib primitive Dirichlet character orthogonality: conductor decomposition of full character sums, Möbius inversion over divisors, and the divisor kernel K_q(t) = sum_{d|q, d|t} mu(q/d) phi(d), with sum_Kq_ge3.",
+  "summary": "Primitive Dirichlet character orthogonality: conductor decomposition of full character sums, Möbius inversion over divisors, and the divisor kernel K_q(t) = sum_{d|q, d|t} mu(q/d) phi(d), with sum_Kq_ge3. Reuses the main kits' full-character orthogonality and changeLevel results.",
   "path": "lean/GoldbachCircleToolkit/PrimitiveCharacterOrthogonalityKit.lean",
   "symbols": [
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.charOrth",
@@ -10,17 +10,13 @@
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.charOrth_eq_zero_of_not_isUnit_right",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.charOrth_eq_zero_of_not_coprime_left",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.charOrth_eq_zero_of_not_coprime_right",
-    "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.sum_all_char_conj",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.primSum",
-    "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.changeLevel_eval_unit",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.all_char_decomp",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.negNorm",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.negNorm_cast",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.negNorm_coprime",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.negNorm_cast_dvd",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.negNorm_eq_iff_dvd",
-    "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.Kq",
-    "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.sum_mu_divisors",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.KqR",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.KqR_eq_sum_divisors",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.sum_Kq_all",
@@ -29,7 +25,6 @@
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.sum_Kq_ge3",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.charOrth_eq_primSum",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.primSum_eq_mobius",
-    "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.Kq_cast_eq_KqR",
     "GoldbachCircleToolkit.PrimitiveCharacterOrthogonality.charOrth_eq_Kq"
   ],
   "references": [
@@ -38,6 +33,8 @@
   ],
   "import": "GoldbachCircleToolkit.PrimitiveCharacterOrthogonalityKit",
   "imports": [
-    "Mathlib"
+    "Mathlib",
+    "GoldbachCircleToolkit.DirichletMomentParityReductionKit",
+    "GoldbachCircleToolkit.DirichletCharacterArithmeticKit"
   ]
 }

@@ -1,4 +1,6 @@
 import Mathlib
+import GoldbachCircleToolkit.DirichletMomentParityReductionKit
+import GoldbachCircleToolkit.DirichletCharacterArithmeticKit
 
 /-!
 # Primitive Dirichlet character orthogonality and divisor-kernel identities
@@ -7,17 +9,22 @@ This kit collects pure-Mathlib identities for Dirichlet characters modulo `q`:
 
 * `charOrth q n m` is the signed primitive-character sum
   `∑_{χ primitive mod q} χ(-1) χ(n) conj(χ(m))`.
-* `sum_all_char_conj` gives the standard orthogonality relation over all characters.
 * `all_char_decomp` decomposes a sum over all characters into sums over primitive
   characters of the divisors of `q`; `primSum_eq_mobius` converts the primitive
   sum into a Möbius/divisor sum.
-* `Kq`/`KqR` are the divisor-level kernels
+* `KqR` is the divisor-level kernel
   `K_q(t) = ∑_{d | q, d | t} μ(q/d) φ(d)`, with `sum_Kq_all` and `sum_Kq_ge3`.
 * `charOrth_eq_Kq` combines the above:
   `charOrth q n m = K_q(n + m)` for `n` and `m` coprime to `q`.
 
-The file is self-contained: it imports only Mathlib and defines no project-specific
-objects. It is intended as a reusable toolkit for primitive character orthogonality,
+The file imports Mathlib and two existing toolkit modules and reuses
+`GoldbachCircleToolkit.dirichletChar_orthogonality_coprime` and
+`GoldbachCircleToolkit.DirichletCharacterArithmetic.changeLevel_natCast`.
+The new content is the conductor decomposition of the full character sum into
+primitive character sums, its Möbius inversion, and the divisor-kernel identity
+`charOrth q n m = K_q(n + m)` (with `K_q` represented by `KqR`; the original
+integer-valued `Kq` was removed in favour of a single real kernel definition).
+The file is intended as a reusable toolkit for primitive character orthogonality,
 conductor decomposition, and Ramanujan/divisor-kernel manipulations.
 
 Authored for the Goldbach Toolkit contribution; released under Apache-2.0.
@@ -64,48 +71,6 @@ lemma charOrth_eq_zero_of_not_coprime_right {q n m : ℕ} [NeZero q]
   intro hu
   exact h ((ZMod.isUnit_iff_coprime m q).mp hu)
 
-/-! ### Orthogonality of all characters -/
-
-/-- Orthogonality of all Dirichlet characters mod q, in conjugate form. -/
-lemma sum_all_char_conj (q n m : ℕ) [NeZero q]
-    (_hn : Nat.Coprime n q) (hm : Nat.Coprime m q) :
-    (∑ χ : DirichletCharacter ℂ q,
-        χ (n : ZMod q) * star (χ (m : ZMod q))) =
-      if (n : ZMod q) = (m : ZMod q) then (Nat.totient q : ℂ) else 0 := by
-  have hmU : IsUnit (m : ZMod q) := (ZMod.isUnit_iff_coprime m q).mpr hm
-  let minv : ZMod q := (m : ZMod q)⁻¹
-  have h := DirichletCharacter.sum_char_inv_mul_char_eq (R := ℂ)
-    (a := (m : ZMod q)) (b := (n : ZMod q)) hmU
-  have h' : (∑ χ : DirichletCharacter ℂ q, χ minv * χ (n : ZMod q)) =
-      if (m : ZMod q) = (n : ZMod q) then (Nat.totient q : ℂ) else 0 := by
-    simpa only [minv] using h
-  have hsum : (∑ χ : DirichletCharacter ℂ q,
-        χ (n : ZMod q) * star (χ (m : ZMod q))) =
-      ∑ χ : DirichletCharacter ℂ q, χ minv * χ (n : ZMod q) := by
-    have hmul1 : (m : ZMod q) * Ring.inverse (m : ZMod q) = 1 :=
-      Ring.mul_inverse_cancel _ hmU
-    have hmul2 : (m : ZMod q) * (m : ZMod q)⁻¹ = 1 :=
-      ZMod.mul_inv_of_unit _ hmU
-    have hinv : Ring.inverse (m : ZMod q) = (m : ZMod q)⁻¹ := by
-      calc
-        Ring.inverse (m : ZMod q) =
-            ((m : ZMod q)⁻¹ * (m : ZMod q)) * Ring.inverse (m : ZMod q) := by
-          rw [ZMod.inv_mul_of_unit _ hmU, one_mul]
-        _ = (m : ZMod q)⁻¹ * ((m : ZMod q) * Ring.inverse (m : ZMod q)) := by ring
-        _ = (m : ZMod q)⁻¹ := by rw [hmul1, mul_one]
-    apply Finset.sum_congr rfl
-    intro χ hχ
-    have hst : star (χ (m : ZMod q)) = χ minv := by
-      rw [MulChar.star_apply', MulChar.inv_apply]
-      rw [hinv]
-    rw [hst]
-    ring
-  rw [hsum, h']
-  by_cases hnm : (n : ZMod q) = (m : ZMod q)
-  · simp [hnm]
-  · have hmn : (m : ZMod q) ≠ (n : ZMod q) := fun h => hnm h.symm
-    simp [hnm, hmn]
-
 /-! ### Conductor decomposition and negation on `ZMod q` -/
 
 /-- Sum over primitive characters mod d. -/
@@ -114,16 +79,6 @@ noncomputable def primSum (d : ℕ) (a b : ℕ) : ℂ :=
     classical
     exact ∑ χ ∈ Finset.univ.filter (fun χ : DirichletCharacter ℂ d => χ.IsPrimitive),
       χ (a : ZMod d) * star (χ (b : ZMod d))
-
-/-- Character evaluation is unchanged when passing from a unit mod q to its image mod d. -/
-lemma changeLevel_eval_unit {d q : ℕ} [NeZero q] (hd : d ∣ q)
-    (χ : DirichletCharacter ℂ d) (a : ℕ) (ha : Nat.Coprime a q) :
-    (DirichletCharacter.changeLevel hd χ) (a : ZMod q) = χ (a : ZMod d) := by
-  have hu : (ZMod.unitOfCoprime a ha : ZMod q) = (a : ZMod q) :=
-    ZMod.coe_unitOfCoprime a ha
-  have h := DirichletCharacter.changeLevel_eq_cast_of_dvd (χ := χ) hd
-    (ZMod.unitOfCoprime a ha)
-  rw [← hu, h, hu, ZMod.cast_natCast hd a]
 
 lemma all_char_decomp (q a b : ℕ) [NeZero q]
     (ha : Nat.Coprime a q) (hb : Nat.Coprime b q) :
@@ -195,7 +150,8 @@ lemma all_char_decomp (q a b : ℕ) [NeZero q]
     rcases p with ⟨d, χ⟩
     have hdmem : d ∈ q.divisors := (Finset.mem_sigma.mp hp).1
     have hdvd : d ∣ q := Nat.dvd_of_mem_divisors hdmem
-    simp only [changeLevel_eval_unit hdvd χ a ha, changeLevel_eval_unit hdvd χ b hb]
+    simp only [DirichletCharacterArithmetic.changeLevel_natCast χ hdvd ha,
+      DirichletCharacterArithmetic.changeLevel_natCast χ hdvd hb]
 
 /-- Natural representative of `-n` modulo `q`. -/
 noncomputable def negNorm (q n : ℕ) [NeZero q] : ℕ := (-(n : ZMod q)).val
@@ -239,24 +195,7 @@ lemma negNorm_eq_iff_dvd {q d n m : ℕ} [NeZero q] (hd : d ∣ q) :
         rw [h2, zero_add]
       _ = (m : ZMod d) := by abel
 
-/-! ### Divisor kernel `K_q` and Möbius divisor sum -/
-
-/-- The divisor-level kernel `K_q(t) = ∑_{d|q, d|t} μ(q/d)φ(d)`. -/
-noncomputable def Kq (q t : ℕ) : ℤ :=
-  ∑ d ∈ q.divisors.filter (fun d => d ∣ t),
-    (ArithmeticFunction.moebius (q / d) : ℤ) * (Nat.totient d : ℤ)
-
-/-- Sum of the Möbius function over divisors. -/
-lemma sum_mu_divisors (M : ℕ) (_hM : 0 < M) :
-    ∑ d ∈ M.divisors, ((ArithmeticFunction.moebius d : ℤ) : ℝ) =
-      if M = 1 then 1 else 0 := by
-  have hf := congrArg (fun f : ArithmeticFunction ℝ => (f : ℕ → ℝ))
-    (ArithmeticFunction.coe_zeta_mul_coe_moebius (R := ℝ))
-  have h := congrFun hf M
-  simpa only [ArithmeticFunction.coe_zeta_mul_apply, ArithmeticFunction.one_apply,
-    ArithmeticFunction.intCoe_apply] using h
-
-/-! ### Real-valued divisor kernel and its divisor sums -/
+/-! ### Divisor kernel `K_q` and its divisor sums -/
 
 /-- Real-valued divisor kernel `K_q(t)`. -/
 noncomputable def KqR (q t : ℕ) : ℝ :=
@@ -397,7 +336,8 @@ lemma primSum_eq_mobius (q n m : ℕ) [NeZero q]
       (negNorm_coprime hn).coprime_dvd_right hdvd
     have hcpmd : Nat.Coprime m d := hm.coprime_dvd_right hdvd
     have hall := all_char_decomp d (negNorm q n) m hcopd hcpmd
-    have hconj := sum_all_char_conj d (negNorm q n) m hcopd hcpmd
+    have hconj := GoldbachCircleToolkit.dirichletChar_orthogonality_coprime
+      (N := d) (u := negNorm q n) (v := m) hcopd hcpmd
     have hcond := negNorm_eq_iff_dvd (q := q) (n := n) (m := m) (d := d) hdvd
     have hAeq : (∑ χ : DirichletCharacter ℂ d,
         χ (negNorm q n : ZMod d) * star (χ (m : ZMod d))) = A d := by
@@ -417,19 +357,10 @@ lemma primSum_eq_mobius (q n m : ℕ) [NeZero q]
   rw [hreindex] at hPq
   simpa [P, A] using hPq.symm
 
-lemma Kq_cast_eq_KqR (q t : ℕ) :
-    ((Kq q t : ℤ) : ℂ) = (KqR q t : ℂ) := by
-  unfold Kq KqR
-  push_cast
-  apply Finset.sum_congr rfl
-  intro d hd
-  by_cases h : d ∣ t <;> simp
-
 lemma charOrth_eq_Kq (q n m : ℕ) [NeZero q]
     (hn : Nat.Coprime n q) (hm : Nat.Coprime m q) :
-    charOrth q n m = (Kq q (n + m) : ℂ) := by
+    charOrth q n m = (KqR q (n + m) : ℂ) := by
   rw [charOrth_eq_primSum, primSum_eq_mobius q n m hn hm]
-  rw [Kq_cast_eq_KqR q (n + m)]
   have hK : (KqR q (n + m) : ℂ) =
       ∑ d ∈ q.divisors, (ArithmeticFunction.moebius (q / d) : ℂ) *
         (if d ∣ n + m then (Nat.totient d : ℂ) else 0) := by

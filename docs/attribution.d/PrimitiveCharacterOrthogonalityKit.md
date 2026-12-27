@@ -2,27 +2,36 @@
 
 Contributor `@BJ6123EVCA`. Released under Apache-2.0.
 
-This module is an independently written pure-Mathlib toolkit for primitive
-Dirichlet character orthogonality, conductor decomposition and divisor-kernel
-identities. It imports only `Mathlib`.
+This module is a toolkit for primitive Dirichlet character orthogonality,
+conductor decomposition and divisor-kernel identities. It imports `Mathlib` and
+two existing toolkit modules and reuses their public results:
+`DirichletMomentParityReductionKit.dirichletChar_orthogonality_coprime` and
+`DirichletCharacterArithmeticKit.DirichletCharacterArithmetic.changeLevel_natCast`.
 
 Main contents:
 
 - `charOrth q n m = ∑_{χ primitive mod q} χ(-1) χ(n) conj(χ(m))`, with
   non-unit/non-coprime vanishing lemmas;
-- `sum_all_char_conj`: orthogonality over all Dirichlet characters;
 - `all_char_decomp`: decomposition of the full character sum into primitive
   character sums over divisors of `q`, via `Finset.sum_bij` and
   `DirichletCharacter.changeLevel`;
 - `primSum_eq_mobius`: Möbius inversion of the primitive character sum;
-- `Kq`, `KqR`, `sum_Kq_all`, `sum_Kq_ge3`: the divisor kernel
+- `KqR`, `sum_Kq_all`, `sum_Kq_ge3`: the divisor kernel
   `K_q(t) = ∑_{d | q, d | t} μ(q/d) φ(d)` and its divisor sums;
 - `charOrth_eq_Kq`: for `n` and `m` coprime to `q`,
   `charOrth q n m = K_q(n + m)`.
 
-Related existing resources (not copied; APIs only referenced conceptually):
+Reused existing resources:
 
-- `DirichletMomentParityReductionKit` (all-character and odd/even orthogonality);
+- `DirichletMomentParityReductionKit.dirichletChar_orthogonality_coprime`
+  (all-character orthogonality; used in `primSum_eq_mobius`);
+- `DirichletCharacterArithmeticKit.DirichletCharacterArithmetic.changeLevel_natCast`
+  (character evaluation under level change; used in `all_char_decomp`);
+- `MobiusDivisorBlockKit.MobiusDivisorBlock.sum_moebius_divisors` (already
+  covers the full-character Möbius divisor sum; no copy is included here).
+
+Other related resources (not copied):
+
 - `FiniteConductorTransferKit` (conductor transfer of weighted character sums);
 - `CoprimeRamanujanExponentialKit` (Ramanujan sums and coprimality filters);
 - `PrimitiveRootsSumKit` (Möbius inversion of primitive roots sums).
