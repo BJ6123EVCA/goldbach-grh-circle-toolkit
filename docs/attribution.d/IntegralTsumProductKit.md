@@ -8,15 +8,16 @@ integral with a double `tsum` under a product majorant. It imports only
 
 Main contents:
 
-- `integral_tsum_prod_of_bound`: for complex-valued
-  `F : ℕ × ℕ → ℝ → ℂ` and summable nonnegative sequences `a`, `b`, if
+- `integral_tsum_prod_of_bound`: for a complete normed space `E` (in
+  particular `E = ℂ` or `E = ℝ`), `F : ℕ × ℕ → ℝ → E` and summable
+  nonnegative sequences `a`, `b`, if
   `‖F (n,m) θ‖ ≤ a n * b m` on `[-1,1]` and each `F p` is
   `AEStronglyMeasurable`, then
-  `∫ θ in [-1,1], ∑' p, F p θ = ∑' p, ∫ θ in [-1,1], F p θ`;
-- `integral_tsum_prod_of_bound_real`: the real-valued version;
-- `norm_add_sq_sub_norm_sub_sq`: the complex polarization identity
-  `‖x + y‖² - ‖x - y‖² = 4 * (x * conj y).re`;
-- `star_exp_pi_theta`: `conj (exp (π θ i)) = exp (-π θ i)`.
+  `∫ θ in [-1,1], ∑' p, F p θ = ∑' p, ∫ θ in [-1,1], F p θ`.
+
+The demo applies the theorem to the nonzero family
+`F (n,m) θ = 2^{-n} 3^{-m} exp(πθi)` with `a n = 2^{-n}` and
+`b m = 3^{-m}`.
 
 The module stores no project-specific functions or constants. It is a
 lightweight packaging of the standard dominated-interchange argument (via
