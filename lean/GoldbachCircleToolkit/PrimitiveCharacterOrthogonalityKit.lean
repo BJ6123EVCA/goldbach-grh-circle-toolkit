@@ -317,11 +317,28 @@ lemma KqR_one (t : ℕ) : KqR 1 t = 1 := by
 lemma KqR_two (t : ℕ) : KqR 2 t = -1 + (if 2 ∣ t then 1 else 0) := by
   unfold KqR
   rw [show (2 : ℕ).divisors = {1, 2} by decide]
-  simp only [Finset.filter_insert, Finset.filter_singleton, Finset.sum_insert,
-    Finset.sum_singleton, Finset.mem_singleton]
+  have h1 : (1 : ℕ) ∣ t := one_dvd t
   by_cases h : 2 ∣ t
-  · simp [h, Nat.totient_two, ArithmeticFunction.moebius_apply_prime Nat.prime_two]
-  · simp [h, Nat.totient_two, ArithmeticFunction.moebius_apply_prime Nat.prime_two]
+  · rw [Finset.filter_true_of_mem]
+    · norm_num [h, Nat.totient_one, Nat.totient_two,
+        ArithmeticFunction.moebius_apply_prime Nat.prime_two]
+    · intro x hx
+      rcases Finset.mem_insert.mp hx with rfl | hx2
+      · exact h1
+      · have hx2' : x = 2 := Finset.mem_singleton.mp hx2
+        subst hx2'
+        exact h
+  · have hfilter : ({1, 2} : Finset ℕ).filter (fun d => d ∣ t) = {1} := by
+      ext d
+      simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+      constructor
+      · rintro ⟨rfl | rfl, hd⟩
+        · rfl
+        · exact absurd hd h
+      · rintro rfl
+        exact ⟨Or.inl rfl, h1⟩
+    rw [hfilter, Finset.sum_singleton]
+    norm_num [h, Nat.totient_one, ArithmeticFunction.moebius_apply_prime Nat.prime_two]
 
 lemma sum_Kq_ge3 (N t : ℕ) (hEven : Even N) (hN2 : 2 < N) :
     ∑ q ∈ N.divisors.filter (fun q => 3 ≤ q), KqR q t =
