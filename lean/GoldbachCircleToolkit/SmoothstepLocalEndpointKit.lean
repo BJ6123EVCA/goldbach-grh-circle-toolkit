@@ -3,22 +3,31 @@ import Mathlib
 /-!
 # Smoothstep cutoff and local endpoint integration toolkit
 
-This pure-Mathlib kit packages explicit Hermite/smoothstep cutoff functions and
-their local endpoint estimates:
+This pure-Mathlib kit packages an explicit Hermite/smoothstep cutoff and a
+set of local endpoint estimates that are specialised to the explicit
+concentrated-weight argument of the Goldbach project's R2 local endpoint
+analysis:
 
 * `hderiv`, `clamp01`, `chiDeriv`, `chi`: a concrete piecewise-quintic cutoff
   supported on `[0.99, 1.26]`, with derivative bounds (`|chiDeriv u| ≤ 75`),
   endpoint values and integral normalizations;
 * `hstep`, `hstep_hasDerivAt`: the Hermite smoothstep `3t² - 2t³`;
-* `phi`, `q` and the segment inequalities `first_segment`, `second_segment`;
+* `phi`, `q`, `first_segment`, `second_segment` and `wI_deriv_bound`: auxiliary
+  comparison inequalities for the weight majorants below;
 * `boundary_ideal_const`: integration by parts for a weight `w` with derivative
-  `v` and explicit exponential majorants;
-* `integrated_error_general`: a general integrated-error estimate with
-  arbitrary moment constants `M1, M2`.
+  `v`, assuming the explicit majorants
+  `|w u| ≤ 4u²e^{20(1-u)}` and
+  `|v u| ≤ C e^{84(1-u)}(64u⁶³ + 88u⁶⁴)` for `u > 0`;
+* `integrated_error_general`: an integrated-error bound for the explicit main
+  term `π/24·(Nu)³` and error shape
+  `(4/5)K N^{5/2}(1+u)²u^{5/2} + (9/8)K²N²(1+u)⁴u²`.
 
-The toolkit contains no Goldbach- or task-specific constants. It is intended for
-explicit smooth-weight and local endpoint arguments where a concrete cutoff with
-controlled derivatives and explicit moment bounds is needed.
+The cutoff `hderiv`/`clamp01`/`chiDeriv`/`chi` and the smoothstep identities
+are generic. The lemmas from `phi` onward are **specialised to the concrete
+majorants and main-term normalization of that concentrated local-endpoint
+argument**; they are not stated with those constants as parameters. Their
+origin and the relation to the Goldbach task are recorded in
+`docs/attribution.d/SmoothstepLocalEndpointKit.md`.
 
 Authored for the Goldbach Toolkit contribution; released under Apache-2.0.
 -/
@@ -40,7 +49,7 @@ lemma hderiv_continuous : Continuous hderiv := by
   unfold hderiv
   fun_prop
 
-/-- Clamp to `[0,1]`. -/
+/-- Clamp to `[0,1]`. This agrees with `(Set.projIcc 0 1 zero_le_one x : ℝ)`. -/
 noncomputable def clamp01 (x : ℝ) : ℝ := max 0 (min 1 x)
 
 @[fun_prop]
@@ -148,8 +157,8 @@ lemma chi_hasDerivAt (u : ℝ) : HasDerivAt chi (chiDeriv u) u := by
 
 noncomputable def hstep (t : ℝ) : ℝ := 3 * t ^ 2 - 2 * t ^ 3
 
-lemma hstep_hasDerivAt (t : ℝ) : HasDerivAt hstep (6 * t - 6 * t ^ 2) t := by
-  unfold hstep
+lemma hstep_hasDerivAt (t : ℝ) : HasDerivAt hstep (hderiv t) t := by
+  unfold hstep hderiv
   have h1 : HasDerivAt (fun t : ℝ => 3 * t ^ 2) (3 * (2 * t ^ 1 * 1)) t := by
     simpa using (hasDerivAt_pow 2 t).const_mul 3
   have h2 : HasDerivAt (fun t : ℝ => 2 * t ^ 3) (2 * (3 * t ^ 2 * 1)) t := by
@@ -237,10 +246,8 @@ private lemma hstep_on_left_hasDerivAt {t : ℝ} (ht0 : 99 / 100 ≤ t) (ht1 : t
     have h := ((hasDerivAt_id t).sub_const (99 / 100)).div_const (1 / 50)
     simpa [h50] using h
   have hcomp := (hstep_hasDerivAt ((t - 99 / 100) / (1 / 50))).comp t hlin
-  have hval : (6 * ((t - 99 / 100) / (1 / 50)) - 6 * ((t - 99 / 100) / (1 / 50)) ^ 2) * 50
-      = chiDeriv t := by
+  have hval : hderiv (((t - 99 / 100) / (1 / 50))) * 50 = chiDeriv t := by
     rw [chiDeriv_eq_left ht0 ht1]
-    unfold hderiv
     ring
   exact hcomp.congr_deriv hval
 
@@ -252,10 +259,8 @@ private lemma hstep_on_right_hasDerivAt {t : ℝ} (ht0 : 124 / 100 ≤ t) (ht1 :
     have h := ((hasDerivAt_const t (126 / 100)).sub (hasDerivAt_id t)).div_const (1 / 50)
     simpa [h50] using h
   have hcomp := (hstep_hasDerivAt ((126 / 100 - t) / (1 / 50))).comp t hlin
-  have hval : (6 * ((126 / 100 - t) / (1 / 50)) - 6 * ((126 / 100 - t) / (1 / 50)) ^ 2) * (-50)
-      = chiDeriv t := by
+  have hval : hderiv (((126 / 100 - t) / (1 / 50))) * (-50) = chiDeriv t := by
     rw [chiDeriv_eq_right ht0 ht1]
-    unfold hderiv
     ring
   exact hcomp.congr_deriv hval
 
@@ -347,6 +352,129 @@ lemma chi_eq_zero_of_ge_126 {u : ℝ} (hu : 126 / 100 ≤ u) : chi u = 0 := by
     exact chiDeriv_eq_zero_of_ge_126 (le_of_lt ht'.1)
   rw [← h, htail, add_zero]
   simpa [chi] using chi_at_126
+
+lemma chiDeriv_nonneg_left {t : ℝ} (h0 : 99 / 100 ≤ t) (h1 : t ≤ 101 / 100) :
+    0 ≤ chiDeriv t := by
+  rw [chiDeriv_eq_left h0 h1]
+  set s : ℝ := (t - 99 / 100) / (1 / 50)
+  have hs0 : 0 ≤ s := by
+    rw [show s = (t - 99 / 100) / (1 / 50) from rfl]
+    rw [div_nonneg_iff]
+    left
+    constructor <;> nlinarith
+  have hs1 : s ≤ 1 := by
+    rw [show s = (t - 99 / 100) / (1 / 50) from rfl]
+    rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 1 / 50)]
+    nlinarith
+  unfold hderiv
+  nlinarith [mul_nonneg hs0 (sub_nonneg.mpr hs1)]
+
+lemma chiDeriv_nonpos_right {t : ℝ} (h0 : 124 / 100 ≤ t) (h1 : t ≤ 126 / 100) :
+    chiDeriv t ≤ 0 := by
+  rw [chiDeriv_eq_right h0 h1]
+  set s : ℝ := (126 / 100 - t) / (1 / 50)
+  have hs0 : 0 ≤ s := by
+    rw [show s = (126 / 100 - t) / (1 / 50) from rfl]
+    rw [div_nonneg_iff]
+    left
+    constructor <;> nlinarith
+  have hs1 : s ≤ 1 := by
+    rw [show s = (126 / 100 - t) / (1 / 50) from rfl]
+    rw [div_le_iff₀ (by norm_num : (0 : ℝ) < 1 / 50)]
+    nlinarith
+  unfold hderiv
+  nlinarith [mul_nonneg hs0 (sub_nonneg.mpr hs1)]
+
+lemma chi_mono_left : MonotoneOn chi (Set.Icc (99 / 100) (101 / 100)) := by
+  apply monotoneOn_of_deriv_nonneg (convex_Icc (99 / 100 : ℝ) (101 / 100))
+  · intro x _
+    exact (chi_hasDerivAt x).continuousAt.continuousWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx
+    exact (chi_hasDerivAt x).differentiableAt.differentiableWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx
+    rw [(chi_hasDerivAt x).deriv]
+    exact chiDeriv_nonneg_left (le_of_lt hx.1) (le_of_lt hx.2)
+
+lemma chi_mono_right_neg :
+    MonotoneOn (fun x : ℝ => -chi x) (Set.Icc (124 / 100) (126 / 100)) := by
+  apply monotoneOn_of_deriv_nonneg (convex_Icc (124 / 100 : ℝ) (126 / 100))
+  · intro x _
+    exact (chi_hasDerivAt x).neg.continuousAt.continuousWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx
+    exact (chi_hasDerivAt x).neg.differentiableAt.differentiableWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx
+    have hderiv' : deriv (fun x : ℝ => -chi x) x = -chiDeriv x := by
+      simpa using (chi_hasDerivAt x).neg.deriv
+    rw [hderiv']
+    exact neg_nonneg.mpr (chiDeriv_nonpos_right (le_of_lt hx.1) (le_of_lt hx.2))
+
+lemma chi_antitone_right : AntitoneOn chi (Set.Icc (124 / 100) (126 / 100)) := by
+  intro x hx y hy hxy
+  have h := chi_mono_right_neg hx hy hxy
+  linarith
+
+lemma chi_mem_Icc_left {u : ℝ} (h0 : 99 / 100 ≤ u) (h1 : u ≤ 101 / 100) :
+    0 ≤ chi u ∧ chi u ≤ 1 := by
+  constructor
+  · have h := chi_mono_left
+      (show (99 / 100 : ℝ) ∈ Set.Icc (99 / 100) (101 / 100) from ⟨le_rfl, by norm_num⟩)
+      (show u ∈ Set.Icc (99 / 100) (101 / 100) from ⟨h0, h1⟩) h0
+    rwa [chi_at_99] at h
+  · have h := chi_mono_left
+      (show u ∈ Set.Icc (99 / 100) (101 / 100) from ⟨h0, h1⟩)
+      (show (101 / 100 : ℝ) ∈ Set.Icc (99 / 100) (101 / 100) from ⟨by norm_num, le_rfl⟩) h1
+    rwa [chi_at_101] at h
+
+lemma chi_mem_Icc_right {u : ℝ} (h0 : 124 / 100 ≤ u) (h1 : u ≤ 126 / 100) :
+    0 ≤ chi u ∧ chi u ≤ 1 := by
+  have h124 : chi (124 / 100) = 1 :=
+    chi_const_mid (by norm_num : (101 / 100 : ℝ) ≤ 124 / 100) le_rfl
+  constructor
+  · have h := chi_antitone_right
+      (show u ∈ Set.Icc (124 / 100) (126 / 100) from ⟨h0, h1⟩)
+      (show (126 / 100 : ℝ) ∈ Set.Icc (124 / 100) (126 / 100) from ⟨by norm_num, le_rfl⟩) h1
+    rw [chi_at_126] at h
+    linarith
+  · have h := chi_antitone_right
+      (show (124 / 100 : ℝ) ∈ Set.Icc (124 / 100) (126 / 100) from ⟨le_rfl, by norm_num⟩)
+      (show u ∈ Set.Icc (124 / 100) (126 / 100) from ⟨h0, h1⟩) h0
+    rw [h124] at h
+    linarith
+
+lemma abs_chi_le_one (u : ℝ) : |chi u| ≤ 1 := by
+  rw [abs_le]
+  constructor
+  · by_cases h99 : u ≤ 99 / 100
+    · simp [chi_eq_zero_of_le_99 h99]
+    · have h0 : 99 / 100 ≤ u := le_of_not_ge h99
+      rcases le_or_gt u (101 / 100) with h1 | h1
+      · linarith [(chi_mem_Icc_left h0 h1).1]
+      · have h1' : 101 / 100 ≤ u := le_of_lt h1
+        rcases le_or_gt u (124 / 100) with h2 | h2
+        · rw [chi_const_mid h1' h2]
+          norm_num
+        · have h2' : 124 / 100 ≤ u := le_of_lt h2
+          rcases le_or_gt u (126 / 100) with h3 | h3
+          · linarith [(chi_mem_Icc_right h2' h3).1]
+          · have h3' : 126 / 100 ≤ u := le_of_lt h3
+            simp [chi_eq_zero_of_ge_126 h3']
+  · by_cases h99 : u ≤ 99 / 100
+    · simp [chi_eq_zero_of_le_99 h99]
+    · have h0 : 99 / 100 ≤ u := le_of_not_ge h99
+      rcases le_or_gt u (101 / 100) with h1 | h1
+      · exact (chi_mem_Icc_left h0 h1).2
+      · have h1' : 101 / 100 ≤ u := le_of_lt h1
+        rcases le_or_gt u (124 / 100) with h2 | h2
+        · rw [chi_const_mid h1' h2]
+        · have h2' : 124 / 100 ≤ u := le_of_lt h2
+          rcases le_or_gt u (126 / 100) with h3 | h3
+          · exact (chi_mem_Icc_right h2' h3).2
+          · have h3' : 126 / 100 ≤ u := le_of_lt h3
+            simp [chi_eq_zero_of_ge_126 h3']
 
 /-! ### Auxiliary weight comparison and segment inequalities -/
 
@@ -547,7 +675,7 @@ private theorem integrate_dominated {f g : ℝ → ℝ} (hf : Continuous f)
 
 /-- Integration-by-parts identity for the concentrated weight, with an arbitrary
 constant `C` in the derivative majorant. -/
-theorem boundary_ideal_const (w v : ℝ → ℝ) (C : ℝ) (_hC : 0 ≤ C)
+theorem boundary_ideal_const (w v : ℝ → ℝ) (C : ℝ)
     (hw' : ∀ u, HasDerivAt w (v u) u) (hcv : Continuous v)
     (hw : ∀ u > 0, |w u| ≤ 4 * u ^ 2 * Real.exp (20 * (1 - u)))
     (hv : ∀ u > 0, |v u| ≤ C * Real.exp (84 * (1 - u)) * (64 * u ^ 63 + 88 * u ^ 64)) :
@@ -650,7 +778,7 @@ theorem boundary_ideal_const (w v : ℝ → ℝ) (C : ℝ) (_hC : 0 ≤ C)
 
 /-- General integrated-error bound with arbitrary moment constants. -/
 theorem integrated_error_general (G v : ℝ → ℝ) (K N M1 M2 : ℝ)
-    (hK : 0 ≤ K) (hN : 1 ≤ N) (_hM1 : 0 ≤ M1) (_hM2 : 0 ≤ M2)
+    (hK : 0 ≤ K) (hN : 1 ≤ N)
     (hG : ∀ u > 0, |G (N * u) - Real.pi / 24 * (N * u) ^ 3| ≤
       ((4 / 5) * K * N ^ (5 / 2 : ℝ)) * ((1 + u) ^ 2 * u ^ (5 / 2 : ℝ)) +
       ((9 / 8) * K ^ 2 * N ^ 2) * ((1 + u) ^ 4 * u ^ 2))

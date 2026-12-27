@@ -2,8 +2,11 @@
 
 Contributor `@BJ6123EVCA`. Released under Apache-2.0.
 
-This module is an independently written pure-Mathlib toolkit for explicit
-smoothstep cutoffs and local endpoint estimates. It imports only `Mathlib`.
+This module is an independently written pure-Mathlib toolkit for an explicit
+smoothstep cutoff and local endpoint estimates. It imports only `Mathlib`.
+The cutoff part is generic; the local endpoint estimates are specialised to
+the explicit majorants of the Goldbach project's R2 concentrated local-endpoint
+argument (task `L-goldbach-alpoge-route-ratios-sqrt-finite-zero-correlation-bound`).
 
 Main contents:
 
@@ -18,14 +21,20 @@ Main contents:
 - `wI_deriv_bound`: a conditional derivative bound for `w * chi` under the
   stated weight/derivative hypotheses;
 - `boundary_ideal_const`: integration by parts for a weight `w` with derivative
-  `v` and explicit exponential majorants;
-- `integrated_error_general`: a general integrated-error bound with arbitrary
-  moment constants `M1`, `M2`.
+  `v`, assuming `|w u| ≤ 4u²e^{20(1-u)}` and
+  `|v u| ≤ C e^{84(1-u)}(64u⁶³ + 88u⁶⁴)` for `u > 0`;
+- `integrated_error_general`: an integrated-error bound for the explicit main
+  term `π/24·(Nu)³` and error shape
+  `(4/5)K N^{5/2}(1+u)²u^{5/2} + (9/8)K²N²(1+u)⁴u²` with moment bounds `M1, M2`.
 
-No Goldbach- or task-specific constants are included in the kit: the concrete
-cutoff and the general boundary/integrated-error lemmas are reusable on their
-own. The weight comparison lemmas are kept as conditional inequalities rather
-than project-specific numerical conclusions.
+**Specialisation.** The cutoff `hderiv`/`clamp01`/`chiDeriv`/`chi` and the
+smoothstep identities are generic and reusable. The lemmas from `phi` onward
+are specialised to the explicit weight majorants, main term and error shape
+above; those constants are not parameterized in this version. They originate
+from the R2 concentrated local-endpoint analysis of the Goldbach task (task
+page: https://www.goldbach.tech/?lemma=L-goldbach-alpoge-route-ratios-sqrt-finite-zero-correlation-bound;
+progress discussion: https://github.com/CGandGameEngineLearner/goldbach-proofs/discussions/14646).
+No third-party source file was copied; the proofs are written here in Lean.
 
 Related existing resources (not copied):
 

@@ -2,7 +2,7 @@
   "id": "SmoothstepLocalEndpointKit",
   "kind": "lean",
   "stage": "explicit-bounds",
-  "summary": "Explicit Hermite/smoothstep cutoff on [0.99, 1.26] with derivative bound 75 and endpoint values/integrals, plus general integration-by-parts and integrated-error bounds for local endpoint estimates.",
+  "summary": "Explicit Hermite/smoothstep cutoff on [0.99, 1.26] with derivative bound 75, endpoint values/integrals and |chi| <= 1; plus local-endpoint integration-by-parts and integrated-error bounds specialised to the concrete concentrated-weight majorants of the R2 endpoint argument.",
   "path": "lean/GoldbachCircleToolkit/SmoothstepLocalEndpointKit.lean",
   "symbols": [
     "GoldbachCircleToolkit.SmoothstepLocalEndpoint.hderiv",
@@ -32,6 +32,7 @@
     "GoldbachCircleToolkit.SmoothstepLocalEndpoint.chi_const_mid",
     "GoldbachCircleToolkit.SmoothstepLocalEndpoint.chi_at_126",
     "GoldbachCircleToolkit.SmoothstepLocalEndpoint.chi_eq_zero_of_ge_126",
+    "GoldbachCircleToolkit.SmoothstepLocalEndpoint.abs_chi_le_one",
     "GoldbachCircleToolkit.SmoothstepLocalEndpoint.phi",
     "GoldbachCircleToolkit.SmoothstepLocalEndpoint.q",
     "GoldbachCircleToolkit.SmoothstepLocalEndpoint.phi_hasDerivAt",
